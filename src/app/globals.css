@@ -482,10 +482,6 @@
 @media (max-width: 640px) {
   .gs-editorial .ed-marquee-track { animation-duration: 14s; }
 }
-/* Pause only on hover with a fine pointer (desktop). Nothing else pauses it. */
-@media (hover: hover) and (pointer: fine) {
-  .gs-editorial .ed-marquee:hover .ed-marquee-track { animation-play-state: paused; }
-}
 /* Trailing margin (not flex gap) on every card so the duplicated track tiles
    seamlessly at translateX(-50%). */
 .gs-editorial .ed-marquee-card { margin-right: 1.25rem; }
@@ -506,15 +502,8 @@
 }
 
 /* Photo hover zoom (compositor-friendly) */
+/* Full colour, no hover effect. Clip to the card's radius. */
 .gs-editorial .ed-photo { overflow: hidden; }
-/* Grayscale by default; colour + slight zoom on hover (700ms, one easing). */
-.gs-editorial .ed-photo img {
-  filter: grayscale(1);
-  transition: filter 0.7s var(--ed-ease), transform 0.7s var(--ed-ease);
-}
-@media (hover: hover) {
-  .gs-editorial .ed-photo:hover img { filter: grayscale(0); transform: scale(1.05); }
-}
 
 /* How-it-works rows (on maroon). Arrow hidden until hover/focus on hover
    devices; always visible on touch. */
