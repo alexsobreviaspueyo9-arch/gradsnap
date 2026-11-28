@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { Wordmark } from '@/components/brand/wordmark'
-import { LandingFooter } from '@/components/landing/landing-footer'
+import { SiteFooter } from '@/components/brand/site-footer'
 
 // Chrome for public pages outside the dashboards (guest browsing). The page
 // content owns the one primary action, so the bar stays secondary.
@@ -26,7 +26,7 @@ export function PublicShell({
         </div>
       </header>
       <main id="main" className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">{children}</main>
-      <LandingFooter />
+      <SiteFooter />
     </div>
   )
 }

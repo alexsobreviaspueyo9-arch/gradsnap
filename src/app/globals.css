@@ -7,11 +7,11 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, 'SFMono-Regular', Menlo, monospace;
   --font-heading: var(--font-sans);
-  /* Newsreader: large landing headlines only, never labels or buttons. */
-  --font-display: var(--font-newsreader), Georgia, serif;
+  /* Inter site-wide (editorial): headlines are Inter 700, not a serif. */
+  --font-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --color-seal: var(--seal);
   --color-success: var(--success);
   --color-success-fill: var(--success-fill);
@@ -60,20 +60,20 @@
    the calendar carry the colour. Contrast measured on the surface each role sits on.
    brick = act / selected, green = available / paid / done, amber = waiting, red = destructive. */
 :root {
-  --background: #faf8f4;          /* page, warm paper */
-  --foreground: #1f1b16;          /* primary text, 16.2:1 */
+  --background: #fbf8f4;          /* page, paper */
+  --foreground: #1a060d;          /* ink / maroon-950, 18:1 */
   --card: #ffffff;
-  --card-foreground: #1f1b16;
+  --card-foreground: #1a060d;
   --popover: #ffffff;
-  --popover-foreground: #1f1b16;
-  --primary: #9b3a24;             /* brick accent, white text 6.9:1 */
-  --primary-foreground: #ffffff;
-  --secondary: #efe9df;           /* raised: secondary button, active row */
-  --secondary-foreground: #1f1b16;
+  --popover-foreground: #1a060d;
+  --primary: #e5751f;             /* orange CTA fill, ink text 6.4:1 */
+  --primary-foreground: #1a060d;
+  --secondary: #f3e7e0;           /* raised: secondary button, active row */
+  --secondary-foreground: #861f41; /* maroon-700, 7.9:1 on secondary */
   --muted: #f1ece4;
-  --muted-foreground: #675e53;    /* secondary text, 6.0:1 on page, 5.4:1 on muted */
+  --muted-foreground: #5c4a50;    /* ink-2: secondary text, 8.1:1 page, 7.0:1 muted */
   --accent: #f6e4dc;              /* selected tint */
-  --accent-foreground: #7a2a18;   /* 8.9:1 on tint */
+  --accent-foreground: #861f41;   /* maroon-700, 8.6:1 on tint */
   --destructive: #b42318;         /* 6.2:1 on card */
   --success: #1b6e36;             /* 5.5:1 on its fill */
   --success-fill: #e3f1e6;
@@ -81,9 +81,9 @@
   --warning-fill: #fbefd9;
   --border: #e6e0d6;              /* hairline (decorative) */
   --input: #8a8074;               /* control edge, 3.9:1 on card */
-  --ring: #9b3a24;
-  --seal: #9b3a24;                /* signature: the graduation-day ring */
-  --paper: #f7f4ee;               /* landing sections */
+  --ring: #861f41;                /* maroon-700 on light */
+  --seal: #861f41;                /* signature: the graduation-day ring */
+  --paper: #fbf8f4;               /* landing sections */
   --chart-1: #e6e0d6;
   --chart-2: #8a8074;
   --chart-3: #9b3a24;
@@ -112,8 +112,8 @@
     --card-foreground: #f3efe8;
     --popover: #1d1a16;
     --popover-foreground: #f3efe8;
-    --primary: #e8957c;             /* dark text 7.4:1 */
-    --primary-foreground: #1f1b16;
+    --primary: #e5751f;             /* orange CTA, ink text */
+    --primary-foreground: #1a060d;
     --secondary: #2a2621;
     --secondary-foreground: #f3efe8;
     --muted: #2a2621;
@@ -127,7 +127,7 @@
     --warning-fill: #3a2a0a;
     --border: #36302a;
     --input: #857b6f;               /* 3.9:1 on card */
-    --ring: #e8957c;
+    --ring: #e5751f;
     --seal: #e8957c;
     --paper: #17140f;
     --chart-1: #36302a;
@@ -208,7 +208,7 @@
 [data-slot='button'],
 .group\/button {
   border-radius: 0.625rem;
-  font-weight: 500;
+  font-weight: 700;
 }
 
 /* Full-bleed horizontal strips that still start on the page's content edge. */
@@ -350,17 +350,16 @@
 
 /* Soft warm mesh behind the hero. Static gradients (no animation), so it is
    safe under reduced motion with nothing to disable. */
+/* Editorial: no gradients. Flat paper panel. */
 .gs-hero-mesh {
   background-color: var(--paper);
-  background-image:
-    radial-gradient(42rem 42rem at 82% -10%, color-mix(in oklab, var(--accent-2) 26%, transparent), transparent 60%),
-    radial-gradient(38rem 38rem at -8% 8%, color-mix(in oklab, var(--primary) 16%, transparent), transparent 58%);
 }
 
-/* Elevation helpers (depth without glows). */
-.gs-elev-1 { box-shadow: var(--elev-1); }
-.gs-elev-2 { box-shadow: var(--elev-2); }
-.gs-elev-3 { box-shadow: var(--elev-3); }
+/* Editorial: no drop shadows. "Elevation" becomes a 1px hairline so floating
+   surfaces stay separated without a glow. */
+.gs-elev-1,
+.gs-elev-2,
+.gs-elev-3 { box-shadow: 0 0 0 1px var(--border); }
 
 /* Hover lift for cards/tiles: compositor-friendly, reduced-motion safe. */
 .gs-lift {
@@ -370,19 +369,17 @@
   will-change: transform;
 }
 @media (hover: hover) {
-  .gs-lift:hover { transform: translateY(-4px); box-shadow: var(--elev-3); }
+  .gs-lift:hover { transform: translateY(-4px); border-color: var(--ring); }
 }
 @media (prefers-reduced-motion: reduce) {
   .gs-lift { transition: none; }
   .gs-lift:hover { transform: none; }
 }
 
-/* Gradient ink for a single emphasised headline word. */
+/* Editorial: no gradients. An emphasised headline word is solid maroon-700
+   on light (orange on dark), both legible. */
 .gs-grad-text {
-  background: var(--grad-warm);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--ring);
 }
 
 /* One-time entrance for above-the-fold content. The resting state is visible,
@@ -421,9 +418,10 @@
   --ed-line-dark: rgba(255, 255, 255, 0.1);
   --ed-ease: cubic-bezier(0.16, 1, 0.3, 1);
 
+  /* No background/color here: each consumer sets its own (the footer is maroon,
+     the landing + credits are paper), so an unlayered base rule never overrides
+     their bg/text utilities. */
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  color: var(--ed-ink);
-  background: var(--ed-paper);
   letter-spacing: -0.02em;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -497,7 +495,13 @@
 /* Reduced motion: keep the marquee moving, just slower; the pause button lets
    anyone stop it. Letter reveal and other effects are disabled (below). */
 @media (prefers-reduced-motion: reduce) {
-  .gs-editorial .ed-marquee-track { animation-duration: 90s; }
+  /* Exempt from the global motion kill: the marquee keeps moving, just slower,
+     and has an explicit pause button (WCAG 2.2.2). !important beats the
+     `*{animation-duration:.01ms!important}` reset above. */
+  .gs-editorial .ed-marquee-track {
+    animation-duration: 90s !important;
+    animation-iteration-count: infinite !important;
+  }
 }
 
 /* Photo hover zoom (compositor-friendly) */

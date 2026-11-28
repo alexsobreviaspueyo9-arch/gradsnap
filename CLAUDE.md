@@ -164,19 +164,21 @@ docs/HISTORY.md             full history (not auto-loaded)
   under a `gs-` wrapper. Global overrides of shadcn go unlayered in `globals.css`
   (control radius, press state, focus outline, 44px fields) keyed on
   `.group\/button` / `[data-slot]`, never by editing `components/ui`.
-- **Design (2026-11, unslop): `docs/design-direction.md` is the rule** (direction +
-  tokens; never propose a new direction, reuse it). Tokens in `globals.css`.
-  - Warm paper neutrals, one brick accent (`primary`) = the one primary action per view
-    and selection; green = available/confirmed/paid, amber = pending, red = destructive.
-    No Tailwind palette colours, no gradients, glows, glass or tracked uppercase.
-  - Instrument Sans everywhere (400/500); Newsreader (`font-display`) for large landing
-    headlines only. Controls 10px radius, cards `rounded-2xl`; pills only for tags.
-  - Signature: graduation day = `.gs-seal` double ring + "Your graduation" (landing form,
-    calendar, booking confirmation only).
-  - Stand-in photos only from `lib/placeholder-photos.ts` (landing/empty states, credited).
-  - A11y (keep): text >= 4.5:1, 44px targets on coarse pointers, visible focus ring, no
-    `opacity-*` on text, reduced motion stops all motion, no overflow at 320px, sentence
-    case, one `<h1>` per page. Re-check with a contrast/overflow script after UI work.
+- **Design (2026-11, bold editorial — branch `landing-editorial`).** VT-inspired tokens
+  live in ONE place in `globals.css` (`:root` light/dark + the scoped `.gs-editorial`
+  landing layer). Swap the palette there.
+  - Palette: paper #FBF8F4, ink/maroon-950 #1A060D, maroon-900 #2A0A14 (dark sections/footer),
+    maroon-700 #861F41 (links/accents/selection/ring on light), orange #E5751F (`primary`).
+  - Orange is ONLY a fill with ink (#1A060D) text, or an icon/text on maroon-900/950.
+    NEVER orange text/icons on light; never white text on orange. No gradients, no drop
+    shadows, borders <= 1px. Functional green/amber/red stay (>= 4.5:1).
+  - Inter site-wide (400/700 only): headlines 700 tracking -0.05em leading 0.9; body 400;
+    metadata = system mono 14px uppercase tracking 0.1em. Trademark is "GradSnap™" (not ®).
+  - No Virginia Tech logos, mascot or "Hokies". Signature `.gs-seal` double ring stays.
+    Stand-in photos only from `lib/placeholder-photos.ts`, credited (footer + `/credits`).
+  - A11y (keep): text >= 4.5:1, 44px targets, visible focus ring, no `opacity-*` on text,
+    no overflow at 360px, one `<h1>` per page. Reduced motion disables effects EXCEPT the
+    landing marquee, which keeps moving slower (90s) and has a pause button. Re-check after UI work.
 - **Images:** new remote hosts need `images.remotePatterns` in `next.config.ts`
   (Unsplash and `*.supabase.co` storage are configured). `blob:` previews stay `<img>`.
 - **Analytics:** fire events only through `trackEvent()` (`lib/posthog.ts`);
