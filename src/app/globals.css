@@ -477,13 +477,14 @@
 .gs-editorial .ed-marquee-track {
   display: flex;
   width: max-content;
-  animation: ed-slide 35s linear infinite;
+  animation: ed-slide 18s linear infinite;
 }
-/* Pause on hover, keyboard focus, or the explicit pause button (WCAG 2.2.2). */
-.gs-editorial .ed-marquee:hover .ed-marquee-track,
-.gs-editorial .ed-marquee:focus-within .ed-marquee-track,
-.gs-editorial .ed-marquee.is-paused .ed-marquee-track {
-  animation-play-state: paused;
+@media (max-width: 640px) {
+  .gs-editorial .ed-marquee-track { animation-duration: 14s; }
+}
+/* Pause only on hover with a fine pointer (desktop). Nothing else pauses it. */
+@media (hover: hover) and (pointer: fine) {
+  .gs-editorial .ed-marquee:hover .ed-marquee-track { animation-play-state: paused; }
 }
 /* Trailing margin (not flex gap) on every card so the duplicated track tiles
    seamlessly at translateX(-50%). */
@@ -499,17 +500,20 @@
      and has an explicit pause button (WCAG 2.2.2). !important beats the
      `*{animation-duration:.01ms!important}` reset above. */
   .gs-editorial .ed-marquee-track {
-    animation-duration: 90s !important;
+    animation-duration: 45s !important;
     animation-iteration-count: infinite !important;
   }
 }
 
 /* Photo hover zoom (compositor-friendly) */
 .gs-editorial .ed-photo { overflow: hidden; }
-.gs-editorial .ed-photo img { transition: transform 0.7s var(--ed-ease); }
-@media (prefers-reduced-motion: no-preference) {
-  .gs-editorial .ed-photo:hover img,
-  .gs-editorial .ed-photo:focus-within img { transform: scale(1.03); }
+/* Grayscale by default; colour + slight zoom on hover (700ms, one easing). */
+.gs-editorial .ed-photo img {
+  filter: grayscale(1);
+  transition: filter 0.7s var(--ed-ease), transform 0.7s var(--ed-ease);
+}
+@media (hover: hover) {
+  .gs-editorial .ed-photo:hover img { filter: grayscale(0); transform: scale(1.05); }
 }
 
 /* How-it-works rows (on maroon). Arrow hidden until hover/focus on hover
