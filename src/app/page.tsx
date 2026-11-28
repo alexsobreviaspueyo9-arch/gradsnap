@@ -4,6 +4,7 @@ import { EditorialMarquee } from '@/components/landing/editorial/editorial-marqu
 import { EditorialHowItWorks } from '@/components/landing/editorial/editorial-how-it-works'
 import { EditorialFaq } from '@/components/landing/editorial/editorial-faq'
 import { SiteFooter } from '@/components/brand/site-footer'
+import { PILOT_NOTE } from '@/components/brand/pilot-note'
 import { TrackLandingViewed } from '@/components/analytics/track-landing-viewed'
 
 export default function HomePage() {
@@ -14,8 +15,13 @@ export default function HomePage() {
       <TrackLandingViewed />
       <EditorialHeader />
       <main id="main">
-        <EditorialHero showPilot={showPilot} />
+        <EditorialHero />
         <EditorialMarquee />
+        {showPilot ? (
+          <p className="bg-[var(--ed-paper)] px-4 pb-14 text-center font-mono text-sm text-[color:var(--ed-ink-2)]">
+            {PILOT_NOTE}
+          </p>
+        ) : null}
         <EditorialHowItWorks />
         <EditorialFaq />
       </main>

@@ -1,20 +1,22 @@
 import Link from 'next/link'
-import { CONTACT_EMAIL, CONTACT_PATH, CREDITS_PATH } from '@/lib/site'
+import { CREDITS_PATH } from '@/lib/site'
+import { SITE_CONTACT, SITE_SOCIAL } from '@/config/site'
 
 // Shared public footer for the editorial surface (landing, /credits, and any
 // future legal pages). Self-scoped with `gs-editorial` so it carries its own
-// palette anywhere. Maroon-950 ground, white text; orange only for focus rings.
+// palette anywhere. Maroon-900 ground, white text; orange only for focus rings.
 // No Terms/Privacy links — those routes do not exist yet (no dead links).
 const linkClass =
   'inline-flex min-h-11 items-center text-[color:var(--ed-on-dark-2)] transition-colors duration-500 hover:text-[color:var(--ed-on-dark)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ed-orange)]'
+const headingClass = 'ed-meta mb-2 text-[color:var(--ed-on-dark-2)]'
 
 export function SiteFooter() {
   const year = new Date().getFullYear()
   return (
-    <footer className="gs-editorial bg-[var(--ed-maroon-950)] text-[color:var(--ed-on-dark)]">
+    <footer className="gs-editorial bg-[var(--ed-maroon-900)] text-[color:var(--ed-on-dark)]">
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
         <div className="grid gap-10 md:grid-cols-4 md:gap-8">
-          <div className="md:col-span-3">
+          <div className="md:col-span-2">
             <p
               className="ed-display text-[color:var(--ed-on-dark)]"
               style={{ fontSize: 'clamp(3rem, 10vw, 7rem)' }}
@@ -26,13 +28,33 @@ export function SiteFooter() {
               unforgettable graduation photos.
             </p>
           </div>
+
+          {SITE_SOCIAL.length > 0 ? (
+            <nav aria-label="Social" className="flex flex-col items-start gap-1">
+              <span className={headingClass}>Socials</span>
+              {SITE_SOCIAL.map((s) => (
+                <a
+                  key={s.label}
+                  href={s.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={linkClass}
+                >
+                  {s.label}
+                </a>
+              ))}
+            </nav>
+          ) : (
+            <div aria-hidden className="hidden md:block" />
+          )}
+
           <nav aria-label="Contact" className="flex flex-col items-start gap-1">
-            <span className="ed-meta mb-2 text-[color:var(--ed-on-dark-2)]">Contact</span>
-            <Link href={CONTACT_PATH} className={linkClass}>
+            <span className={headingClass}>Contact</span>
+            <Link href={SITE_CONTACT.path} className={linkClass}>
               Contact us
             </Link>
-            <a href={`mailto:${CONTACT_EMAIL}`} className={linkClass}>
-              {CONTACT_EMAIL}
+            <a href={`mailto:${SITE_CONTACT.email}`} className={linkClass}>
+              {SITE_CONTACT.email}
             </a>
           </nav>
         </div>
@@ -43,7 +65,7 @@ export function SiteFooter() {
             <Link href={CREDITS_PATH} className={linkClass}>
               Photo credits
             </Link>
-            <Link href={CONTACT_PATH} className={linkClass}>
+            <Link href={SITE_CONTACT.path} className={linkClass}>
               Contact
             </Link>
           </nav>

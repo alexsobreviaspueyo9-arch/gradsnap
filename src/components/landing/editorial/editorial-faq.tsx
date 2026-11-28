@@ -14,7 +14,7 @@ const ITEMS: Item[] = [
   { q: 'Can I message my photographer?', a: 'Yes. Chat opens as soon as your booking is confirmed.' },
   {
     q: 'What if I need to cancel or reschedule?',
-    a: "Message your photographer as soon as possible. We'll publish a full cancellation policy before payments go live.",
+    a: 'See our Terms for the current policy and message your photographer as soon as possible.',
   },
   {
     q: 'Is GradSnap part of Virginia Tech?',

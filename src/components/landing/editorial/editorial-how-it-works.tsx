@@ -27,7 +27,7 @@ const ROWS: Row[] = [
     n: '02',
     title: 'Choose your photographer',
     line: 'Compare photographers and packages near campus.',
-    tags: ['Real portfolios', 'Near campus'],
+    tags: [],
     href: '/photographers',
     kind: 'link',
   },
