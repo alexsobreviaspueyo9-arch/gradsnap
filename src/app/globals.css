@@ -396,3 +396,144 @@
 @media (prefers-reduced-motion: reduce) {
   .gs-enter { animation: none; }
 }
+
+/* ============================================================================
+   LANDING — "bold editorial" (branch landing-editorial)
+   Scoped under .gs-editorial so it never affects logged-in screens or the
+   unslop token system above. Virginia Tech-inspired palette lives HERE, in one
+   place, so colours can be swapped. No gradients, no drop shadows, borders <=1px.
+   Motion: transform/opacity only; one easing; hover >=500ms; all motion is
+   disabled under prefers-reduced-motion and every surface is visible with JS off.
+   ============================================================================ */
+.gs-editorial {
+  /* palette — swap these to re-skin the whole landing */
+  --ed-maroon-950: #1a060d;
+  --ed-maroon-900: #2a0a14;
+  --ed-maroon-700: #861f41;
+  --ed-orange: #e5751f;
+  --ed-orange-hover: #c96413;
+  --ed-paper: #fbf8f4;
+  --ed-ink: #1a060d;
+  --ed-ink-2: #5c4a50;
+  --ed-on-dark: #ffffff;
+  --ed-on-dark-2: #b8b0b3;
+  --ed-line: rgba(26, 6, 13, 0.12);
+  --ed-line-dark: rgba(255, 255, 255, 0.1);
+  --ed-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  color: var(--ed-ink);
+  background: var(--ed-paper);
+  letter-spacing: -0.02em;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Headlines: 700, tight tracking, tight leading */
+.gs-editorial .ed-display {
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 0.9;
+}
+
+/* Metadata: system monospace, uppercase, wide tracking */
+.gs-editorial .ed-meta {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+}
+
+/* On-dark sections */
+.gs-editorial .ed-on-dark { color: var(--ed-on-dark); }
+.gs-editorial .ed-on-dark-2 { color: var(--ed-on-dark-2); }
+
+/* Hero per-character reveal (pure CSS; resting state is visible, so content
+   shows with JS off and under reduced motion). */
+.gs-editorial .ed-char {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  /* Roomier than the 0.9 display leading so rising glyphs (G, p) are not
+     clipped by overflow:hidden at rest. */
+  line-height: 1.1;
+}
+.gs-editorial .ed-char > span {
+  display: inline-block;
+  will-change: transform;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gs-editorial .ed-char > span {
+    animation: ed-rise 1s var(--ed-ease) both;
+    animation-delay: calc(var(--i, 0) * 40ms);
+  }
+}
+@keyframes ed-rise {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+/* Marquee: duplicated track slides left; pause on hover/focus-within. */
+.gs-editorial .ed-marquee { overflow: hidden; }
+.gs-editorial .ed-marquee-track {
+  display: flex;
+  width: max-content;
+}
+/* Trailing margin (not flex gap) on every card so the duplicated track tiles
+   seamlessly at translateX(-50%). */
+.gs-editorial .ed-marquee-card { margin-right: 1.25rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .gs-editorial .ed-marquee-track { animation: ed-slide 36s linear infinite; }
+  .gs-editorial .ed-marquee:hover .ed-marquee-track,
+  .gs-editorial .ed-marquee:focus-within .ed-marquee-track {
+    animation-play-state: paused;
+  }
+}
+@keyframes ed-slide {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+/* Reduced motion: no animation, manual horizontal scroll with snap. */
+@media (prefers-reduced-motion: reduce) {
+  .gs-editorial .ed-marquee { overflow-x: auto; scroll-snap-type: x mandatory; }
+  .gs-editorial .ed-marquee-track { animation: none; }
+  .gs-editorial .ed-marquee-dup { display: none; }
+  .gs-editorial .ed-marquee-card { scroll-snap-align: start; }
+}
+
+/* Photo hover zoom (compositor-friendly) */
+.gs-editorial .ed-photo { overflow: hidden; }
+.gs-editorial .ed-photo img { transition: transform 0.7s var(--ed-ease); }
+@media (prefers-reduced-motion: no-preference) {
+  .gs-editorial .ed-photo:hover img,
+  .gs-editorial .ed-photo:focus-within img { transform: scale(1.03); }
+}
+
+/* How-it-works rows (on maroon). Arrow hidden until hover/focus on hover
+   devices; always visible on touch. */
+.gs-editorial .ed-row { transition: background-color 0.5s var(--ed-ease); }
+.gs-editorial .ed-row-title { transition: transform 0.5s var(--ed-ease); display: inline-block; }
+.gs-editorial .ed-row-arrow { transition: opacity 0.5s var(--ed-ease), transform 0.5s var(--ed-ease); }
+@media (hover: hover) {
+  .gs-editorial .ed-row-arrow { opacity: 0; }
+  .gs-editorial .ed-row:hover { background-color: rgba(255, 255, 255, 0.05); }
+  .gs-editorial .ed-row:hover .ed-row-title { transform: translateX(16px); }
+  .gs-editorial .ed-row:hover .ed-row-arrow,
+  .gs-editorial .ed-row:focus-visible .ed-row-arrow { opacity: 1; transform: rotate(45deg); }
+}
+.gs-editorial .ed-row:focus-visible { outline: 2px solid var(--ed-orange); outline-offset: -2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gs-editorial .ed-char > span,
+  .gs-editorial .ed-marquee-track,
+  .gs-editorial .ed-photo img,
+  .gs-editorial .ed-row,
+  .gs-editorial .ed-row-title,
+  .gs-editorial .ed-row-arrow {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+  .gs-editorial .ed-row-arrow { opacity: 1; }
+}
