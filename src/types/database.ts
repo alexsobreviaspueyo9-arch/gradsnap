@@ -88,6 +88,9 @@ export type Database = {
           specialty: string | null
           specialty_other: string | null
           instagram_url: string | null
+          tiktok_url: string | null
+          website_url: string | null
+          avatar_url: string | null
           social_links: SocialLink[]
           weekly_availability: WeeklyAvailability
           payment_link: string | null
@@ -119,6 +122,9 @@ export type Database = {
           specialty?: string | null
           specialty_other?: string | null
           instagram_url?: string | null
+          tiktok_url?: string | null
+          website_url?: string | null
+          avatar_url?: string | null
           social_links?: SocialLink[]
           weekly_availability?: WeeklyAvailability
           payment_link?: string | null
@@ -147,6 +153,9 @@ export type Database = {
           specialty?: string | null
           specialty_other?: string | null
           instagram_url?: string | null
+          tiktok_url?: string | null
+          website_url?: string | null
+          avatar_url?: string | null
           social_links?: SocialLink[]
           weekly_availability?: WeeklyAvailability
           payment_link?: string | null

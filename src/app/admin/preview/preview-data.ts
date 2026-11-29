@@ -37,6 +37,9 @@ export const photographer: PhotographerProfile = {
   specialty: 'Natural light',
   specialty_other: null,
   instagram_url: 'https://instagram.com/example',
+  tiktok_url: null,
+  website_url: 'https://example.com',
+  avatar_url: null,
   social_links: [{ label: 'Website', url: 'https://example.com' }],
   weekly_availability: {
     sat: { start: '09:00', end: '17:00' },

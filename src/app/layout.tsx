@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
+import { Toaster } from "sonner";
 import { PostHogProvider } from "@/components/analytics/posthog-provider";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 import "./globals.css";
@@ -47,6 +48,7 @@ export default function RootLayout({
           Skip to content
         </a>
         <PostHogProvider>{children}</PostHogProvider>
+        <Toaster richColors position="top-center" />
         <Analytics />
       </body>
     </html>
