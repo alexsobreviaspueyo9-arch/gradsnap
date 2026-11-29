@@ -531,3 +531,54 @@
   }
   .gs-editorial .ed-row-arrow { opacity: 1; }
 }
+
+/* ── FullCalendar (photographer calendar) theming ────────────────────────────
+   Scoped under .gs-fc. Maps FullCalendar's CSS variables to the editorial
+   tokens so it needs no palette of its own. */
+.gs-fc {
+  --fc-border-color: var(--border);
+  --fc-page-bg-color: var(--card);
+  --fc-neutral-bg-color: var(--muted);
+  --fc-today-bg-color: var(--accent);
+  --fc-now-indicator-color: var(--primary);
+  --fc-button-text-color: var(--secondary-foreground);
+  --fc-button-bg-color: var(--secondary);
+  --fc-button-border-color: transparent;
+  --fc-button-hover-bg-color: var(--muted);
+  --fc-button-hover-border-color: transparent;
+  --fc-button-active-bg-color: var(--primary);
+  --fc-button-active-border-color: transparent;
+  --fc-event-bg-color: var(--success-fill);
+  --fc-event-border-color: var(--success);
+  --fc-event-text-color: var(--success);
+}
+.gs-fc .fc .fc-button {
+  border-radius: 0.625rem;
+  font-weight: 700;
+  text-transform: none;
+  box-shadow: none;
+}
+.gs-fc .fc .fc-button-primary:not(:disabled).fc-button-active {
+  color: var(--primary-foreground);
+}
+.gs-fc .fc .fc-toolbar-title {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-size: 1.125rem;
+}
+/* Open availability vs. booked (locked). */
+.gs-fc .fc-slot-open {
+  background: var(--success-fill);
+  border-color: var(--success);
+  color: var(--success);
+}
+.gs-fc .fc-slot-booked {
+  background: var(--secondary);
+  border-color: var(--border);
+  color: var(--muted-foreground);
+  opacity: 1;
+  cursor: not-allowed;
+}
+.gs-fc .fc-slot-booked .fc-event-title::after {
+  content: ' · booked';
+}

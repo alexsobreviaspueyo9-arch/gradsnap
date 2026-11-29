@@ -205,6 +205,17 @@ export type Database = {
           start_time: string
           end_time: string
           is_booked: boolean
+          // Added 2026-11-29 (calendar). Optional so legacy queries / public-slot
+          // projections that don't select them still satisfy the row type.
+          starts_at?: string | null
+          ends_at?: string | null
+          rrule?: string | null
+          exdates?: string[]
+          place_id?: string | null
+          place_name?: string | null
+          place_address?: string | null
+          lat?: number | null
+          lng?: number | null
         }
         Insert: {
           id?: string
@@ -213,6 +224,15 @@ export type Database = {
           start_time: string
           end_time: string
           is_booked?: boolean
+          starts_at?: string | null
+          ends_at?: string | null
+          rrule?: string | null
+          exdates?: string[]
+          place_id?: string | null
+          place_name?: string | null
+          place_address?: string | null
+          lat?: number | null
+          lng?: number | null
         }
         Update: {
           id?: string
@@ -221,6 +241,15 @@ export type Database = {
           start_time?: string
           end_time?: string
           is_booked?: boolean
+          starts_at?: string | null
+          ends_at?: string | null
+          rrule?: string | null
+          exdates?: string[]
+          place_id?: string | null
+          place_name?: string | null
+          place_address?: string | null
+          lat?: number | null
+          lng?: number | null
         }
         Relationships: []
       }
@@ -254,10 +283,12 @@ export type Database = {
           reminder_48h_sent_at: string | null
           reminder_day_sent_at: string | null
           expired_at: string | null
+          occurrence_start?: string | null
         }
         Insert: {
           id?: string
           slot_id: string
+          occurrence_start?: string | null
           client_id: string
           status?: 'pending' | 'confirmed' | 'cancelled' | 'completed'
           created_at?: string

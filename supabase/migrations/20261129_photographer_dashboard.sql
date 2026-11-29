@@ -34,3 +34,24 @@ drop policy if exists "Users delete their own avatar" on storage.objects;
 create policy "Users delete their own avatar" on storage.objects
   for delete to authenticated
   using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ── COMMIT 2: calendar — recurring slots + location ─────────────────────────
+-- Extends availability_slots (keeps date/start_time/end_time for the existing
+-- weekly-sync trigger and book_slot). starts_at/ends_at are the precise event
+-- bounds; rrule + exdates make a slot recurring (occurrences expanded in app
+-- code for the next 90 days with the `rrule` package). Booked occurrences live
+-- in bookings.occurrence_start so one recurring slot holds many bookings.
+
+alter table public.availability_slots
+  add column if not exists starts_at     timestamptz,
+  add column if not exists ends_at       timestamptz,
+  add column if not exists rrule         text,
+  add column if not exists exdates       timestamptz[] not null default '{}',
+  add column if not exists place_id      text,
+  add column if not exists place_name    text,
+  add column if not exists place_address text,
+  add column if not exists lat           double precision,
+  add column if not exists lng           double precision;
+
+alter table public.bookings
+  add column if not exists occurrence_start timestamptz;
