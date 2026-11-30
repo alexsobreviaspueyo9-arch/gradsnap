@@ -63,7 +63,7 @@ export function LoginForm() {
     if (next && role) {
       router.push(next)
     } else if (role === 'photographer') {
-      router.push('/dashboard/photographer')
+      router.push('/photographer')
     } else if (role === 'client') {
       router.push('/dashboard/client')
     } else {
