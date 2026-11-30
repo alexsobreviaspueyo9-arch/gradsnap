@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
 
 type Supabase = SupabaseClient<Database>
-export type Unread = { messages: number; notifications: number }
+export type Unread = { messages: number; notifications: number; sessions: number }
 
 // Sidebar badge counts for the account shell. Conversations are filtered to the
 // viewer's own rows by RLS; a conversation is unread when its latest message is
@@ -17,6 +17,17 @@ export async function loadUnread(
     .select('id', { count: 'exact', head: true })
     .eq('user_id', userId)
     .is('read_at', null)
+
+  // Sessions badge (photographer only): deliveries awaiting photos or with an
+  // issue. RLS already scopes deliveries to the viewer's own bookings.
+  let sessions = 0
+  if (role === 'photographer') {
+    const { count } = await supabase
+      .from('deliveries')
+      .select('id', { count: 'exact', head: true })
+      .in('status', ['awaiting_photos', 'issue_reported'])
+    sessions = count ?? 0
+  }
 
   const readCol = role === 'photographer' ? 'photographer_last_read_at' : 'client_last_read_at'
   const { data: convs } = await supabase.from('conversations').select(`id, ${readCol}`)
@@ -44,5 +55,5 @@ export async function loadUnread(
     }
   }
 
-  return { messages, notifications: notifications ?? 0 }
+  return { messages, notifications: notifications ?? 0, sessions }
 }

@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation'
 import { PHOTOGRAPHER_NAV, CLIENT_NAV } from '@/lib/photographer-nav'
 import { cn } from '@/lib/utils'
 
-type Unread = { messages: number; notifications: number }
+type Unread = { messages: number; notifications: number; sessions: number }
 
 // Account sidebar: avatar + name on top, a muted "Your account" label, then the
 // nav. On mobile it collapses into a horizontal row of tabs. Active item is a

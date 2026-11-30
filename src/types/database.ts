@@ -283,6 +283,102 @@ export type Database = {
         }
         Relationships: []
       }
+      deliveries: {
+        Row: {
+          id: string
+          booking_id: string
+          status: 'awaiting_photos' | 'submitted' | 'approved' | 'issue_reported'
+          submitted_at: string | null
+          review_deadline: string | null
+          approved_at: string | null
+          approved_by: 'client' | 'auto' | null
+          issue_note: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          booking_id: string
+          status?: 'awaiting_photos' | 'submitted' | 'approved' | 'issue_reported'
+          submitted_at?: string | null
+          review_deadline?: string | null
+          approved_at?: string | null
+          approved_by?: 'client' | 'auto' | null
+          issue_note?: string | null
+          created_at?: string
+        }
+        Update: {
+          status?: 'awaiting_photos' | 'submitted' | 'approved' | 'issue_reported'
+          submitted_at?: string | null
+          review_deadline?: string | null
+          approved_at?: string | null
+          approved_by?: 'client' | 'auto' | null
+          issue_note?: string | null
+        }
+        Relationships: []
+      }
+      delivery_files: {
+        Row: {
+          id: string
+          delivery_id: string
+          storage_path: string
+          filename: string
+          size_bytes: number | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          delivery_id: string
+          storage_path: string
+          filename: string
+          size_bytes?: number | null
+          created_at?: string
+        }
+        Update: {
+          filename?: string
+        }
+        Relationships: []
+      }
+      payout_ledger: {
+        Row: {
+          id: string
+          booking_id: string
+          photographer_id: string
+          gross_cents: number
+          client_fee_cents: number | null
+          platform_fee_cents: number | null
+          net_cents: number | null
+          status: 'pending' | 'eligible' | 'paid' | 'failed' | 'void'
+          eligible_at: string | null
+          paid_at: string | null
+          stripe_transfer_id: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          booking_id: string
+          photographer_id: string
+          gross_cents?: number
+          client_fee_cents?: number | null
+          platform_fee_cents?: number | null
+          net_cents?: number | null
+          status?: 'pending' | 'eligible' | 'paid' | 'failed' | 'void'
+          eligible_at?: string | null
+          paid_at?: string | null
+          stripe_transfer_id?: string | null
+          created_at?: string
+        }
+        Update: {
+          gross_cents?: number
+          client_fee_cents?: number | null
+          platform_fee_cents?: number | null
+          net_cents?: number | null
+          status?: 'pending' | 'eligible' | 'paid' | 'failed' | 'void'
+          eligible_at?: string | null
+          paid_at?: string | null
+          stripe_transfer_id?: string | null
+        }
+        Relationships: []
+      }
       bookings: {
         Row: {
           id: string
@@ -543,6 +639,18 @@ export type Database = {
           created_at: string
           source: BookingSource
         }
+      }
+      submit_delivery: {
+        Args: { p_booking_id: string }
+        Returns: Database['public']['Tables']['deliveries']['Row']
+      }
+      approve_delivery: {
+        Args: { p_booking_id: string; p_by?: string }
+        Returns: Database['public']['Tables']['deliveries']['Row']
+      }
+      report_delivery_issue: {
+        Args: { p_booking_id: string; p_note: string }
+        Returns: Database['public']['Tables']['deliveries']['Row']
       }
       claim_booking_email: {
         Args: { p_booking_id: string; p_kind: BookingEmailKind }
