@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import type { AccountNavItem } from '@/lib/photographer-nav'
+import { PHOTOGRAPHER_NAV, CLIENT_NAV } from '@/lib/photographer-nav'
 import { cn } from '@/lib/utils'
 
 type Unread = { messages: number; notifications: number }
@@ -15,14 +15,15 @@ export function AccountSidebar({
   name,
   avatarUrl,
   unread,
-  nav,
+  variant,
 }: {
   name: string
   avatarUrl: string | null
   unread: Unread
-  nav: AccountNavItem[]
+  variant: 'photographer' | 'client'
 }) {
   const pathname = usePathname()
+  const nav = variant === 'client' ? CLIENT_NAV : PHOTOGRAPHER_NAV
   const initial = name.trim().charAt(0).toUpperCase() || 'G'
 
   return (

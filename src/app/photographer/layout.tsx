@@ -2,7 +2,6 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { needsTermsAcceptance, PHOTOGRAPHER_TERMS_PATH } from '@/lib/photographer-terms'
 import { AccountSidebar } from '@/components/photographer/account-sidebar'
-import { PHOTOGRAPHER_NAV } from '@/lib/photographer-nav'
 import { loadUnread } from '@/lib/account-badges'
 import { Wordmark } from '@/components/brand/wordmark'
 import { SiteFooterCompact } from '@/components/brand/site-footer-compact'
@@ -41,7 +40,7 @@ export default async function PhotographerLayout({ children }: { children: React
         </div>
       </header>
       <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 md:flex-row md:py-10">
-        <AccountSidebar name={name} avatarUrl={pp.avatar_url} unread={unread} nav={PHOTOGRAPHER_NAV} />
+        <AccountSidebar name={name} avatarUrl={pp.avatar_url} unread={unread} variant="photographer" />
         <main id="main" className="min-w-0 flex-1">
           {children}
         </main>
