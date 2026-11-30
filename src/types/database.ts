@@ -260,17 +260,23 @@ export type Database = {
         Row: {
           user_id: string
           email_new_booking: boolean
+          email_new_message: boolean
+          email_reminders: boolean
           email_announcements: boolean
           updated_at: string
         }
         Insert: {
           user_id: string
           email_new_booking?: boolean
+          email_new_message?: boolean
+          email_reminders?: boolean
           email_announcements?: boolean
           updated_at?: string
         }
         Update: {
           email_new_booking?: boolean
+          email_new_message?: boolean
+          email_reminders?: boolean
           email_announcements?: boolean
           updated_at?: string
         }

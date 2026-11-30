@@ -2,15 +2,41 @@
 
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/service'
 import { sendEmail } from '@/lib/resend'
 import { CONTACT_EMAIL } from '@/lib/site'
+import type { NotificationPrefs } from '@/lib/notification-prefs'
 
 type Result = { error: string } | { ok: true }
 
+// Security alerts are always sent (not toggleable): an in-app notification + email.
+async function sendSecurityAlert(userId: string, email: string, what: string): Promise<void> {
+  const service = createServiceClient()
+  await service.from('notifications').insert({
+    user_id: userId,
+    type: 'security_alert',
+    title: 'Security update',
+    body: `${what} was changed on your account.`,
+    link: '/photographer/settings',
+    source: 'system',
+  })
+  await sendEmail({
+    to: email,
+    subject: 'Security update on your GradSnap account',
+    html: `<p>${what} was changed on your GradSnap account. If this wasn't you, contact us right away.</p>`,
+    text: `${what} was changed on your GradSnap account. If this wasn't you, contact us right away.`,
+  }).catch(() => {})
+}
+
 export async function updateEmail(email: string): Promise<Result> {
   const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user?.email) return { error: 'Not signed in' }
   const { error } = await supabase.auth.updateUser({ email })
   if (error) return { error: error.message }
+  await sendSecurityAlert(user.id, user.email, 'Your email')
   return { ok: true }
 }
 
@@ -29,13 +55,11 @@ export async function updatePassword(current: string, next: string): Promise<Res
   if (verifyError) return { error: 'Your current password is incorrect.' }
   const { error } = await supabase.auth.updateUser({ password: next })
   if (error) return { error: error.message }
+  await sendSecurityAlert(user.id, user.email, 'Your password')
   return { ok: true }
 }
 
-export async function updateNotificationPrefs(prefs: {
-  email_new_booking: boolean
-  email_announcements: boolean
-}): Promise<Result> {
+export async function updateNotificationPrefs(prefs: NotificationPrefs): Promise<Result> {
   const supabase = await createClient()
   const {
     data: { user },

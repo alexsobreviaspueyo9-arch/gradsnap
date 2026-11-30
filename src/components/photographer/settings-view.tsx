@@ -14,8 +14,7 @@ import {
   requestAccountDeletion,
   signOutEverywhere,
 } from '@/app/photographer/settings/actions'
-
-type Prefs = { email_new_booking: boolean; email_announcements: boolean }
+import type { NotificationPrefs as Prefs } from '@/lib/notification-prefs'
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -182,11 +181,31 @@ export function SettingsView({
           <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"
+              checked={prefs.email_new_message}
+              onChange={(e) => savePrefs({ email_new_message: e.target.checked })}
+            />
+            Email me when I get a new message
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={prefs.email_reminders}
+              onChange={(e) => savePrefs({ email_reminders: e.target.checked })}
+            />
+            Email me reminders to deliver photos
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
               checked={prefs.email_announcements}
               onChange={(e) => savePrefs({ email_announcements: e.target.checked })}
             />
             Email me GradSnap announcements
           </label>
+          <p className="text-sm text-muted-foreground">
+            In-app notifications are always on. Security alerts, payout and account emails are always
+            sent and can&apos;t be turned off.
+          </p>
         </div>
       </Section>
 
