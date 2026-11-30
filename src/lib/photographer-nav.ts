@@ -17,3 +17,9 @@ export const PHOTOGRAPHER_NAV: AccountNavItem[] = [
   { key: 'messages', href: '/photographer/messages', label: 'Messages', icon: MessageSquare, badge: 'messages' },
   { key: 'notifications', href: '/photographer/notifications', label: 'Notifications', icon: Bell, badge: 'notifications' },
 ]
+
+// Clients reuse the same shell + components with a smaller nav.
+export const CLIENT_NAV: AccountNavItem[] = [
+  { key: 'messages', href: '/account/messages', label: 'Messages', icon: MessageSquare, badge: 'messages' },
+  { key: 'notifications', href: '/account/notifications', label: 'Notifications', icon: Bell, badge: 'notifications' },
+]

@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { PHOTOGRAPHER_NAV } from '@/lib/photographer-nav'
+import type { AccountNavItem } from '@/lib/photographer-nav'
 import { cn } from '@/lib/utils'
 
 type Unread = { messages: number; notifications: number }
@@ -15,10 +15,12 @@ export function AccountSidebar({
   name,
   avatarUrl,
   unread,
+  nav,
 }: {
   name: string
   avatarUrl: string | null
   unread: Unread
+  nav: AccountNavItem[]
 }) {
   const pathname = usePathname()
   const initial = name.trim().charAt(0).toUpperCase() || 'G'
@@ -53,7 +55,7 @@ export function AccountSidebar({
           aria-label="Account"
           className="mt-2 flex gap-1 overflow-x-auto md:flex-col md:overflow-visible"
         >
-          {PHOTOGRAPHER_NAV.map((item) => {
+          {nav.map((item) => {
             const active = pathname === item.href || pathname.startsWith(`${item.href}/`)
             const count = item.badge ? unread[item.badge] : 0
             const Icon = item.icon
