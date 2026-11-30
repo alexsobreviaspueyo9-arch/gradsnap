@@ -26,7 +26,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
   const name = profile.full_name || 'Your account'
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-background">
+    <div className="dash-theme flex min-h-[100dvh] flex-col bg-background">
       <header className="border-b border-border">
         <div className="mx-auto flex h-16 max-w-6xl items-center px-4 sm:px-6">
           <Wordmark href="/account/messages" />

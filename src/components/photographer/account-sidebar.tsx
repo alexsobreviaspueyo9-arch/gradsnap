@@ -28,7 +28,7 @@ export function AccountSidebar({
 
   return (
     <aside className="md:w-64 md:shrink-0">
-      <div className="rounded-2xl border border-border bg-card p-4">
+      <div className="rounded-2xl bg-[var(--dash-maroon)] p-4 text-white">
         <div className="flex items-center gap-3">
           {avatarUrl ? (
             <Image
@@ -41,7 +41,7 @@ export function AccountSidebar({
           ) : (
             <span
               aria-hidden
-              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary text-lg font-bold text-foreground"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-lg font-bold text-white ring-1 ring-white/20"
             >
               {initial}
             </span>
@@ -49,7 +49,7 @@ export function AccountSidebar({
           <p className="min-w-0 truncate font-bold tracking-[-0.02em]">{name}</p>
         </div>
 
-        <p className="mt-6 px-2 text-xs font-medium uppercase tracking-[0.1em] text-muted-foreground">
+        <p className="mt-6 px-2 text-xs font-medium uppercase tracking-[0.1em] text-[color:var(--dash-on-dark-2)]">
           Your account
         </p>
         <nav
@@ -66,10 +66,10 @@ export function AccountSidebar({
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                  'flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dash-orange)]',
                   active
-                    ? 'bg-secondary text-foreground'
-                    : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground',
+                    ? 'bg-[var(--dash-orange)] text-[color:var(--dash-ink)]'
+                    : 'text-white/80 hover:bg-white/10 hover:text-white',
                 )}
               >
                 <Icon className="size-4 shrink-0" aria-hidden />

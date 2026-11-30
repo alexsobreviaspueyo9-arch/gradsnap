@@ -10,11 +10,11 @@ export const metadata: Metadata = { title: 'Earnings — GradSnap' }
 const usd = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n)
 
 const CHIP: Record<LedgerStatus, string> = {
-  eligible: 'bg-success-fill text-success',
-  pending: 'bg-warning-fill text-warning',
-  paid: 'bg-secondary text-secondary-foreground',
-  failed: 'bg-destructive/10 text-destructive',
-  void: 'bg-muted text-muted-foreground',
+  eligible: 'dash-chip-action',
+  pending: 'dash-chip-progress',
+  paid: 'dash-chip-done',
+  failed: 'dash-chip-progress',
+  void: 'dash-chip-progress',
 }
 
 export default async function EarningsPage() {
@@ -38,16 +38,22 @@ export default async function EarningsPage() {
       <h1 className="mb-6 text-2xl font-bold tracking-[-0.03em]">Earnings</h1>
 
       {!paymentsOn ? (
-        <p className="mb-6 rounded-2xl border border-border bg-secondary/40 px-4 py-3 text-sm text-foreground">
+        <p className="mb-6 rounded-2xl bg-[var(--dash-maroon)] px-4 py-3 text-sm text-white">
           Payments open in spring. Sessions you deliver now are tracked here.
         </p>
       ) : null}
 
       <div className="grid gap-4 sm:grid-cols-3">
         {cards.map((c) => (
-          <div key={c.label} className="rounded-2xl border border-border bg-card p-4">
+          <div
+            key={c.label}
+            className={cn(
+              'rounded-2xl border border-border bg-card p-4',
+              c.label === 'Available' && 'border-t-[3px] border-t-[var(--dash-orange)]',
+            )}
+          >
             <p className="text-sm font-medium text-muted-foreground">{c.label}</p>
-            <p className="mt-1 text-2xl font-bold tracking-[-0.03em]">{usd(c.value)}</p>
+            <p className="mt-1 text-4xl font-bold tracking-[-0.04em]">{usd(c.value)}</p>
             <p className="mt-1 text-xs text-muted-foreground">{c.hint}</p>
           </div>
         ))}
@@ -71,7 +77,7 @@ export default async function EarningsPage() {
                     </span>
                   </span>
                   <span className="font-semibold">{usd(r.net)}</span>
-                  <span className={cn('rounded-full px-2.5 py-1 text-xs font-semibold', CHIP[r.status])}>
+                  <span className={cn('dash-chip rounded-full px-2.5 py-1', CHIP[r.status])}>
                     {LEDGER_LABEL[r.status]}
                   </span>
                 </summary>

@@ -41,7 +41,7 @@ function ConversationList({
               aria-current={isActive ? 'page' : undefined}
               className={cn(
                 'block rounded-2xl px-4 py-3 transition-colors',
-                isActive ? 'bg-accent' : 'hover:bg-muted'
+                isActive ? 'bg-accent border-l-[3px] border-l-primary' : 'hover:bg-muted'
               )}
             >
               <div className="flex items-baseline justify-between gap-3">

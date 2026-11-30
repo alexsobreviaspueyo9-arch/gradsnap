@@ -118,7 +118,11 @@ export default async function SessionDetailPage({
               <span
                 className={cn(
                   'flex size-5 items-center justify-center rounded-full text-xs',
-                  i <= current ? 'bg-success text-background' : 'bg-secondary text-muted-foreground',
+                  i < current
+                    ? 'bg-[var(--dash-accent)] text-white'
+                    : i === current
+                      ? 'bg-[var(--dash-orange)] text-[color:var(--dash-ink)]'
+                      : 'bg-[color:rgba(134,31,65,0.2)] text-[color:var(--dash-accent)]',
                 )}
                 aria-hidden
               >

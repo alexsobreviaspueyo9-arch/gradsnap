@@ -22,10 +22,10 @@ const TABS: { key: SessionTab; label: string }[] = [
 ]
 
 const CHIP: Record<DeliveryStatus, string> = {
-  awaiting_photos: 'bg-warning-fill text-warning',
-  submitted: 'bg-secondary text-secondary-foreground',
-  approved: 'bg-success-fill text-success',
-  issue_reported: 'bg-destructive/10 text-destructive',
+  awaiting_photos: 'dash-chip-action',
+  submitted: 'dash-chip-progress',
+  approved: 'dash-chip-done',
+  issue_reported: 'dash-chip-action',
 }
 
 const EMPTY: Record<SessionTab, string> = {
@@ -96,7 +96,7 @@ export default async function SessionsPage({
                       {r.place ? ` · ${r.place}` : ''}
                     </span>
                   </span>
-                  <span className={cn('rounded-full px-2.5 py-1 text-xs font-semibold', CHIP[r.status])}>
+                  <span className={cn('dash-chip rounded-full px-2.5 py-1', CHIP[r.status])}>
                     {STATUS_LABEL[r.status]}
                   </span>
                   <span className="text-sm font-semibold text-foreground underline underline-offset-4">

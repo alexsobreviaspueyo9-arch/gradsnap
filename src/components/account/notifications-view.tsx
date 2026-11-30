@@ -80,7 +80,7 @@ export function NotificationsView({ userId, initial }: { userId: string; initial
                   onClick={() => open(n)}
                   className={cn(
                     'flex w-full items-start gap-3 px-4 py-4 text-left transition-colors hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring',
-                    unread && 'bg-secondary/40',
+                    unread ? 'border-l-[3px] border-l-primary' : 'bg-muted/50',
                   )}
                 >
                   <span

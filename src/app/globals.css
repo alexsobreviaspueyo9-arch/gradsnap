@@ -582,3 +582,89 @@
 .gs-fc .fc-slot-booked .fc-event-title::after {
   content: ' · booked';
 }
+
+/* ============================================================================
+   PHOTOGRAPHER DASHBOARD THEME (.dash-theme)
+   Re-skins /photographer/* (and the shared /account shell) with the landing
+   palette + typography, forced to light so OS dark mode can't turn it black.
+   Only the three landing hues (paper, maroon, orange) + their alpha tints.
+   ============================================================================ */
+.dash-theme {
+  color-scheme: light;
+  /* Landing palette as explicit light values (override the dark @media too). */
+  --background: #fbf8f4;
+  --foreground: #1a060d;
+  --card: #ffffff;
+  --card-foreground: #1a060d;
+  --popover: #ffffff;
+  --popover-foreground: #1a060d;
+  --primary: #e5751f;             /* orange */
+  --primary-foreground: #1a060d;  /* ink on orange */
+  --secondary: rgba(134, 31, 65, 0.06);
+  --secondary-foreground: #861f41;
+  --muted: rgba(134, 31, 65, 0.05);
+  --muted-foreground: #5c4a50;    /* ink-2 */
+  --accent: rgba(134, 31, 65, 0.08);
+  --accent-foreground: #861f41;
+  --border: rgba(26, 6, 13, 0.12);
+  --input: rgba(26, 6, 13, 0.18);
+  --ring: #861f41;                /* maroon-700 */
+  /* No green / no red: fold the functional tokens into the 3-hue palette. */
+  --destructive: #861f41;
+  --success: #861f41;
+  --success-fill: rgba(134, 31, 65, 0.1);
+  --warning: #1a060d;
+  --warning-fill: rgba(229, 117, 31, 0.16);
+  --seal: #861f41;
+
+  /* Dashboard accent vars for the opinionated surfaces (sidebar, chips, …). */
+  --dash-maroon: #2a0a14;
+  --dash-ink: #1a060d;
+  --dash-accent: #861f41;
+  --dash-orange: #e5751f;
+  --dash-orange-hover: #c96413;
+  --dash-on-dark-2: #b8b0b3;
+
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+/* Third-party widgets inherit the landing font. */
+.dash-theme .fc,
+.dash-theme .gs-fc,
+.dash-theme input,
+.dash-theme select,
+.dash-theme textarea,
+.dash-theme button {
+  font-family: inherit;
+}
+
+/* FullCalendar re-skin inside the dashboard: maroon grid, orange today/now,
+   availability = maroon fill, booked = orange fill (no green). */
+.dash-theme .gs-fc {
+  --fc-border-color: rgba(26, 6, 13, 0.1);
+  --fc-today-bg-color: rgba(229, 117, 31, 0.12);
+  --fc-now-indicator-color: var(--dash-orange);
+}
+.dash-theme .gs-fc .fc-slot-open {
+  background: var(--dash-accent);
+  border-color: var(--dash-accent);
+  color: #ffffff;
+}
+.dash-theme .gs-fc .fc-slot-booked {
+  background: var(--dash-orange);
+  border-color: var(--dash-orange);
+  color: var(--dash-ink);
+}
+
+/* Status chips (mono style). */
+.dash-theme .dash-chip {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+.dash-theme .dash-chip-action { background: var(--dash-orange); color: var(--dash-ink); }
+.dash-theme .dash-chip-progress { background: rgba(134, 31, 65, 0.1); color: var(--dash-accent); }
+.dash-theme .dash-chip-done { background: var(--dash-accent); color: #ffffff; }
