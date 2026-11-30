@@ -29,6 +29,31 @@ async function claim(bookingId: string, kind: BookingEmailKind) {
 
 const contactUrl = `${SITE_URL}${CONTACT_PATH}`
 
+// Honor the photographer's "Email me when a session is booked" setting (default on).
+async function photographerWantsBookingEmail(bookingId: string): Promise<boolean> {
+  const service = createServiceClient()
+  const { data: booking } = await service.from('bookings').select('slot_id').eq('id', bookingId).single()
+  if (!booking) return true
+  const { data: slot } = await service
+    .from('availability_slots')
+    .select('photographer_id')
+    .eq('id', booking.slot_id)
+    .single()
+  if (!slot) return true
+  const { data: pp } = await service
+    .from('photographer_profiles')
+    .select('user_id')
+    .eq('id', slot.photographer_id)
+    .single()
+  if (!pp?.user_id) return true
+  const { data: pref } = await service
+    .from('notification_prefs')
+    .select('email_new_booking')
+    .eq('user_id', pp.user_id)
+    .maybeSingle()
+  return pref?.email_new_booking ?? true
+}
+
 export async function sendBookingRequestEmails(bookingId: string): Promise<void> {
   try {
     const forClient = await claim(bookingId, 'client_booked')
@@ -49,7 +74,7 @@ export async function sendBookingRequestEmails(bookingId: string): Promise<void>
     }
 
     const forPhotographer = await claim(bookingId, 'photographer_booked')
-    if (forPhotographer?.recipient_email) {
+    if (forPhotographer?.recipient_email && (await photographerWantsBookingEmail(bookingId))) {
       await sendEmail({
         to: forPhotographer.recipient_email,
         ...bookingRequestedPhotographerEmail({

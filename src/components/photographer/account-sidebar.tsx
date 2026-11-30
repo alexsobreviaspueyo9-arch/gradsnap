@@ -3,7 +3,9 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { Settings, LogOut } from 'lucide-react'
 import { PHOTOGRAPHER_NAV, CLIENT_NAV } from '@/lib/photographer-nav'
+import { signOut } from '@/lib/actions/auth'
 import { cn } from '@/lib/utils'
 
 type Unread = { messages: number; notifications: number; sessions: number }
@@ -83,6 +85,37 @@ export function AccountSidebar({
             )
           })}
         </nav>
+
+        <div className="mt-3 flex flex-col gap-1 border-t border-white/10 pt-3">
+          {variant === 'photographer' ? (
+            <Link
+              href="/photographer/settings"
+              aria-current={
+                pathname === '/photographer/settings' || pathname.startsWith('/photographer/settings/')
+                  ? 'page'
+                  : undefined
+              }
+              className={cn(
+                'flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dash-orange)]',
+                pathname.startsWith('/photographer/settings')
+                  ? 'bg-[var(--dash-orange)] text-[color:var(--dash-ink)]'
+                  : 'text-white/80 hover:bg-white/10 hover:text-white',
+              )}
+            >
+              <Settings className="size-4 shrink-0" aria-hidden />
+              <span className="whitespace-nowrap">Settings</span>
+            </Link>
+          ) : null}
+          <form action={signOut}>
+            <button
+              type="submit"
+              className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium text-white/80 transition-colors duration-200 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dash-orange)]"
+            >
+              <LogOut className="size-4 shrink-0" aria-hidden />
+              <span className="whitespace-nowrap">Sign out</span>
+            </button>
+          </form>
+        </div>
       </div>
     </aside>
   )

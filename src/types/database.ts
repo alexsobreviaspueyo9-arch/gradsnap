@@ -91,6 +91,7 @@ export type Database = {
           tiktok_url: string | null
           website_url: string | null
           avatar_url: string | null
+          listed?: boolean
           social_links: SocialLink[]
           weekly_availability: WeeklyAvailability
           payment_link: string | null
@@ -125,6 +126,7 @@ export type Database = {
           tiktok_url?: string | null
           website_url?: string | null
           avatar_url?: string | null
+          listed?: boolean
           social_links?: SocialLink[]
           weekly_availability?: WeeklyAvailability
           payment_link?: string | null
@@ -156,6 +158,7 @@ export type Database = {
           tiktok_url?: string | null
           website_url?: string | null
           avatar_url?: string | null
+          listed?: boolean
           social_links?: SocialLink[]
           weekly_availability?: WeeklyAvailability
           payment_link?: string | null
@@ -250,6 +253,26 @@ export type Database = {
           place_address?: string | null
           lat?: number | null
           lng?: number | null
+        }
+        Relationships: []
+      }
+      notification_prefs: {
+        Row: {
+          user_id: string
+          email_new_booking: boolean
+          email_announcements: boolean
+          updated_at: string
+        }
+        Insert: {
+          user_id: string
+          email_new_booking?: boolean
+          email_announcements?: boolean
+          updated_at?: string
+        }
+        Update: {
+          email_new_booking?: boolean
+          email_announcements?: boolean
+          updated_at?: string
         }
         Relationships: []
       }
