@@ -36,6 +36,7 @@ export default async function ClientPhotographersPage({
     .eq('has_signed_contract', true)
     .eq('status', 'claimed')
     .eq('listed', true)
+    .eq('setup_complete', true)
 
   const photographerIds = (photographers ?? []).map((p) => p.id)
 

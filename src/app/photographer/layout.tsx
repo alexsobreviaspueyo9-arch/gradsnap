@@ -4,6 +4,7 @@ import { enforceMfa } from '@/lib/mfa'
 import { needsTermsAcceptance, PHOTOGRAPHER_TERMS_PATH } from '@/lib/photographer-terms'
 import { AccountSidebar } from '@/components/photographer/account-sidebar'
 import { loadUnread } from '@/lib/account-badges'
+import { loadSetupProgress } from '@/lib/photographer-setup-data'
 import { Wordmark } from '@/components/brand/wordmark'
 import { SiteFooterCompact } from '@/components/brand/site-footer-compact'
 
@@ -32,7 +33,10 @@ export default async function PhotographerLayout({ children }: { children: React
     .single()
 
   const name = pp.display_name || profile?.full_name || 'Your account'
-  const unread = await loadUnread(supabase, 'photographer', user.id)
+  const [unread, setup] = await Promise.all([
+    loadUnread(supabase, 'photographer', user.id),
+    loadSetupProgress(supabase, pp.id),
+  ])
 
   return (
     <div className="dash-theme flex min-h-[100dvh] flex-col bg-background">
@@ -42,7 +46,13 @@ export default async function PhotographerLayout({ children }: { children: React
         </div>
       </header>
       <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 md:flex-row md:py-10">
-        <AccountSidebar name={name} avatarUrl={pp.avatar_url} unread={unread} variant="photographer" />
+        <AccountSidebar
+          name={name}
+          avatarUrl={pp.avatar_url}
+          unread={unread}
+          variant="photographer"
+          setup={{ complete: setup.complete, percent: setup.percent }}
+        />
         <main id="main" className="min-w-0 flex-1">
           {children}
         </main>
