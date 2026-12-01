@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
@@ -25,6 +25,7 @@ export function SessionPopover({
   color,
   paymentsEnabled,
   reserving,
+  anchor,
   onReserve,
   onClose,
 }: {
@@ -32,11 +33,28 @@ export function SessionPopover({
   color: { bg: string; text: string }
   paymentsEnabled: boolean
   reserving: boolean
+  anchor: { x: number; y: number } | null
   onReserve: () => void
   onClose: () => void
 }) {
   const supabase = createClient()
   const [photos, setPhotos] = useState<{ id: string; image_url: string }[]>([])
+  const cardRef = useRef<HTMLDivElement>(null)
+  // Anchor to the clicked event on desktop; stay a bottom sheet on phones.
+  const [isDesktop] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(min-width: 640px)').matches
+  )
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
+
+  useLayoutEffect(() => {
+    if (!isDesktop || !anchor || !cardRef.current) return
+    const r = cardRef.current.getBoundingClientRect()
+    const pad = 12
+    setPos({
+      left: Math.max(pad, Math.min(anchor.x + 8, window.innerWidth - r.width - pad)),
+      top: Math.max(pad, Math.min(anchor.y + 8, window.innerHeight - r.height - pad)),
+    })
+  }, [anchor, isDesktop])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -63,15 +81,16 @@ export function SessionPopover({
   ].filter((s): s is { label: string; url: string } => s !== null)
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 p-0 sm:items-center sm:p-4"
-      onClick={onClose}
-    >
+    <div className="fixed inset-0 z-50 bg-black/30 sm:bg-black/5" onClick={onClose}>
       <div
+        ref={cardRef}
         role="dialog"
         aria-modal="true"
         aria-label={`${slot.photographer_name ?? 'Photographer'} photography session`}
-        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-card p-6 sm:rounded-3xl"
+        style={isDesktop && pos ? { left: pos.left, top: pos.top } : undefined}
+        className={`fixed bottom-0 left-0 right-0 max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl bg-card p-6 sm:bottom-auto sm:left-auto sm:right-auto sm:w-[26rem] sm:rounded-3xl sm:shadow-xl ${
+          isDesktop && !pos ? 'invisible' : ''
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start gap-3">

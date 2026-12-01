@@ -24,6 +24,7 @@ export function ClientCalendar({
   const slotById = useMemo(() => new Map(slots.map((s) => [s.slot_id, s])), [slots])
   const [hidden, setHidden] = useState<Set<string>>(new Set())
   const [selected, setSelected] = useState<CalendarSlotRow | null>(null)
+  const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null)
   const [reserving, setReserving] = useState(false)
 
   const events: EventInput[] = useMemo(
@@ -52,6 +53,7 @@ export function ClientCalendar({
   function onEventClick(arg: EventClickArg) {
     const slot = slotById.get(arg.event.id)
     if (!slot || slot.status !== 'open') return
+    setAnchor({ x: arg.jsEvent.clientX, y: arg.jsEvent.clientY })
     setSelected(slot)
   }
 
@@ -77,7 +79,7 @@ export function ClientCalendar({
   }
 
   return (
-    <div className="gs-fc">
+    <div className="gs-fc gs-fc-client">
       <h1 className="mb-4 text-4xl font-bold tracking-[-0.05em]">Calendar</h1>
 
       {legend.length > 0 ? (
@@ -119,6 +121,27 @@ export function ClientCalendar({
             nowIndicator
             height="auto"
             expandRows
+            dayHeaderContent={(arg) => {
+              if (arg.view.type === 'dayGridMonth') return undefined
+              const weekday = arg.date.toLocaleDateString('en-US', { timeZone: TZ, weekday: 'short' })
+              const day = arg.date.toLocaleDateString('en-US', { timeZone: TZ, day: 'numeric' })
+              return (
+                <div className="flex flex-col items-center gap-1 py-1">
+                  <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
+                    {weekday}
+                  </span>
+                  <span
+                    className={
+                      arg.isToday
+                        ? 'flex size-7 items-center justify-center rounded-full bg-[var(--dash-orange)] text-sm font-bold text-[color:var(--dash-ink)]'
+                        : 'text-sm font-semibold'
+                    }
+                  >
+                    {day}
+                  </span>
+                </div>
+              )
+            }}
             events={events}
             eventClick={onEventClick}
             eventContent={(arg) => {
@@ -144,6 +167,7 @@ export function ClientCalendar({
           color={colorForPhotographer(selected.photographer_id)}
           paymentsEnabled={paymentsEnabled}
           reserving={reserving}
+          anchor={anchor}
           onReserve={onReserve}
           onClose={() => setSelected(null)}
         />
