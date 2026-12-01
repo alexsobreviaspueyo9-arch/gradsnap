@@ -33,7 +33,7 @@ export function AcceptTermsForm() {
     }
 
     trackEvent('photographer_terms_accepted', { version: PHOTOGRAPHER_TERMS_VERSION })
-    router.push('/dashboard/photographer')
+    router.push('/photographer')
     router.refresh()
   }
 

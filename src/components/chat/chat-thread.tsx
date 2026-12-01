@@ -136,7 +136,7 @@ export function ChatThread({
                 <p
                   className={cn(
                     'max-w-[85%] rounded-2xl px-4 py-2.5 text-sm break-words whitespace-pre-wrap sm:max-w-[70%]',
-                    isOwn ? 'bg-foreground text-background' : 'bg-muted text-foreground'
+                    isOwn ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground'
                   )}
                 >
                   {message.body}

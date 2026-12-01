@@ -1,22 +1,16 @@
 import type { Metadata } from "next";
-import { Instrument_Sans, Newsreader } from "next/font/google";
+import { Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
+import { Toaster } from "sonner";
 import { PostHogProvider } from "@/components/analytics/posthog-provider";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
-// Instrument Sans for the whole interface; Newsreader for large landing
-// headlines only (docs/design-direction.md).
-const instrumentSans = Instrument_Sans({
-  variable: "--font-instrument-sans",
+// Inter site-wide (editorial), weights 400 and 700 only.
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
-  display: "swap",
-});
-
-const newsreader = Newsreader({
-  variable: "--font-newsreader",
-  subsets: ["latin"],
-  weight: ["400", "500"],
+  weight: ["400", "700"],
   display: "swap",
 });
 
@@ -46,7 +40,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${instrumentSans.variable} ${newsreader.variable} h-full antialiased`}
+      className={`${inter.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         {/* First tab stop on every page; each page's <main> has id="main". */}
@@ -54,6 +48,7 @@ export default function RootLayout({
           Skip to content
         </a>
         <PostHogProvider>{children}</PostHogProvider>
+        <Toaster richColors position="top-center" />
         <Analytics />
       </body>
     </html>

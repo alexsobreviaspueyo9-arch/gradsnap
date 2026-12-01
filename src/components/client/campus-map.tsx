@@ -50,7 +50,7 @@ export function CampusMap({
           radius: 10,
           weight: 2,
           color: token('--card', '#ffffff'),
-          fillColor: token('--foreground', '#1f1b16'),
+          fillColor: token('--foreground', '#1a060d'),
           fillOpacity: 0.9,
         })
           .addTo(map)
@@ -66,11 +66,11 @@ export function CampusMap({
     }
   }, [])
 
-  // The chosen spot uses the selection colour (violet = selection).
+  // The chosen spot uses the selection colour (maroon-700 = selection).
   useEffect(() => {
     for (const [id, marker] of markersRef.current) {
       marker.setStyle({
-        fillColor: id === selectedSpotId ? token('--primary', '#9b3a24') : token('--foreground', '#1f1b16'),
+        fillColor: id === selectedSpotId ? token('--ring', '#861f41') : token('--foreground', '#1a060d'),
         radius: id === selectedSpotId ? 13 : 10,
       })
     }

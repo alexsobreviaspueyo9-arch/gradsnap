@@ -21,7 +21,7 @@ describe('homePath', () => {
 
   it('sends each role to its dashboard and role-less users to onboarding', () => {
     expect(homePath(client)).toBe('/dashboard/client')
-    expect(homePath(photographer)).toBe('/dashboard/photographer')
+    expect(homePath(photographer)).toBe('/photographer')
     expect(homePath(noRole)).toBe('/onboarding/select-role')
   })
 })
@@ -46,7 +46,7 @@ describe('redirectFor', () => {
   it('keeps each role inside its own dashboard (unchanged behaviour)', () => {
     expect(redirectFor('/dashboard/client/messages', client)).toBeNull()
     expect(redirectFor('/dashboard/photographer', client)).toBe('/dashboard/client')
-    expect(redirectFor('/dashboard/client', photographer)).toBe('/dashboard/photographer')
+    expect(redirectFor('/dashboard/client', photographer)).toBe('/photographer')
     expect(redirectFor('/dashboard/client', noRole)).toBe('/onboarding/select-role')
   })
 

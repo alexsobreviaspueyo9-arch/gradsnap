@@ -53,6 +53,13 @@ export function LoginForm() {
       return
     }
 
+    // Two-factor: if the account has it, finish the second step first.
+    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+    if (aal && aal.currentLevel !== 'aal2' && aal.nextLevel === 'aal2') {
+      router.push(next ? `/mfa?next=${encodeURIComponent(next)}` : '/mfa')
+      return
+    }
+
     const { data: profile } = await supabase
       .from('profiles')
       .select('role')
@@ -63,7 +70,7 @@ export function LoginForm() {
     if (next && role) {
       router.push(next)
     } else if (role === 'photographer') {
-      router.push('/dashboard/photographer')
+      router.push('/photographer')
     } else if (role === 'client') {
       router.push('/dashboard/client')
     } else {

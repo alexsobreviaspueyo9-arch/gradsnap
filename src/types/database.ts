@@ -88,6 +88,10 @@ export type Database = {
           specialty: string | null
           specialty_other: string | null
           instagram_url: string | null
+          tiktok_url: string | null
+          website_url: string | null
+          avatar_url: string | null
+          listed?: boolean
           social_links: SocialLink[]
           weekly_availability: WeeklyAvailability
           payment_link: string | null
@@ -119,6 +123,10 @@ export type Database = {
           specialty?: string | null
           specialty_other?: string | null
           instagram_url?: string | null
+          tiktok_url?: string | null
+          website_url?: string | null
+          avatar_url?: string | null
+          listed?: boolean
           social_links?: SocialLink[]
           weekly_availability?: WeeklyAvailability
           payment_link?: string | null
@@ -147,6 +155,10 @@ export type Database = {
           specialty?: string | null
           specialty_other?: string | null
           instagram_url?: string | null
+          tiktok_url?: string | null
+          website_url?: string | null
+          avatar_url?: string | null
+          listed?: boolean
           social_links?: SocialLink[]
           weekly_availability?: WeeklyAvailability
           payment_link?: string | null
@@ -196,6 +208,17 @@ export type Database = {
           start_time: string
           end_time: string
           is_booked: boolean
+          // Added 2026-11-29 (calendar). Optional so legacy queries / public-slot
+          // projections that don't select them still satisfy the row type.
+          starts_at?: string | null
+          ends_at?: string | null
+          rrule?: string | null
+          exdates?: string[]
+          place_id?: string | null
+          place_name?: string | null
+          place_address?: string | null
+          lat?: number | null
+          lng?: number | null
         }
         Insert: {
           id?: string
@@ -204,6 +227,15 @@ export type Database = {
           start_time: string
           end_time: string
           is_booked?: boolean
+          starts_at?: string | null
+          ends_at?: string | null
+          rrule?: string | null
+          exdates?: string[]
+          place_id?: string | null
+          place_name?: string | null
+          place_address?: string | null
+          lat?: number | null
+          lng?: number | null
         }
         Update: {
           id?: string
@@ -212,6 +244,205 @@ export type Database = {
           start_time?: string
           end_time?: string
           is_booked?: boolean
+          starts_at?: string | null
+          ends_at?: string | null
+          rrule?: string | null
+          exdates?: string[]
+          place_id?: string | null
+          place_name?: string | null
+          place_address?: string | null
+          lat?: number | null
+          lng?: number | null
+        }
+        Relationships: []
+      }
+      notification_prefs: {
+        Row: {
+          user_id: string
+          email_new_booking: boolean
+          email_new_message: boolean
+          email_reminders: boolean
+          email_announcements: boolean
+          updated_at: string
+        }
+        Insert: {
+          user_id: string
+          email_new_booking?: boolean
+          email_new_message?: boolean
+          email_reminders?: boolean
+          email_announcements?: boolean
+          updated_at?: string
+        }
+        Update: {
+          email_new_booking?: boolean
+          email_new_message?: boolean
+          email_reminders?: boolean
+          email_announcements?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      photographer_settings: {
+        Row: {
+          photographer_id: string
+          resume_on: string | null
+          min_notice_hours: number
+          booking_window_days: number
+          buffer_minutes: number
+          max_sessions_per_day: number | null
+          search_indexing: boolean
+          show_last_name: boolean
+          analytics_opt_out: boolean
+          updated_at: string
+        }
+        Insert: {
+          photographer_id: string
+          resume_on?: string | null
+          min_notice_hours?: number
+          booking_window_days?: number
+          buffer_minutes?: number
+          max_sessions_per_day?: number | null
+          search_indexing?: boolean
+          show_last_name?: boolean
+          analytics_opt_out?: boolean
+          updated_at?: string
+        }
+        Update: {
+          resume_on?: string | null
+          min_notice_hours?: number
+          booking_window_days?: number
+          buffer_minutes?: number
+          max_sessions_per_day?: number | null
+          search_indexing?: boolean
+          show_last_name?: boolean
+          analytics_opt_out?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          id: string
+          user_id: string
+          type: string
+          title: string
+          body: string
+          link: string | null
+          source: 'system' | 'admin'
+          created_by: string | null
+          created_at: string
+          read_at: string | null
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          type: string
+          title: string
+          body: string
+          link?: string | null
+          source?: 'system' | 'admin'
+          created_by?: string | null
+          created_at?: string
+          read_at?: string | null
+        }
+        Update: {
+          read_at?: string | null
+        }
+        Relationships: []
+      }
+      deliveries: {
+        Row: {
+          id: string
+          booking_id: string
+          status: 'awaiting_photos' | 'submitted' | 'approved' | 'issue_reported'
+          submitted_at: string | null
+          review_deadline: string | null
+          approved_at: string | null
+          approved_by: 'client' | 'auto' | null
+          issue_note: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          booking_id: string
+          status?: 'awaiting_photos' | 'submitted' | 'approved' | 'issue_reported'
+          submitted_at?: string | null
+          review_deadline?: string | null
+          approved_at?: string | null
+          approved_by?: 'client' | 'auto' | null
+          issue_note?: string | null
+          created_at?: string
+        }
+        Update: {
+          status?: 'awaiting_photos' | 'submitted' | 'approved' | 'issue_reported'
+          submitted_at?: string | null
+          review_deadline?: string | null
+          approved_at?: string | null
+          approved_by?: 'client' | 'auto' | null
+          issue_note?: string | null
+        }
+        Relationships: []
+      }
+      delivery_files: {
+        Row: {
+          id: string
+          delivery_id: string
+          storage_path: string
+          filename: string
+          size_bytes: number | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          delivery_id: string
+          storage_path: string
+          filename: string
+          size_bytes?: number | null
+          created_at?: string
+        }
+        Update: {
+          filename?: string
+        }
+        Relationships: []
+      }
+      payout_ledger: {
+        Row: {
+          id: string
+          booking_id: string
+          photographer_id: string
+          gross_cents: number
+          client_fee_cents: number | null
+          platform_fee_cents: number | null
+          net_cents: number | null
+          status: 'pending' | 'eligible' | 'paid' | 'failed' | 'void'
+          eligible_at: string | null
+          paid_at: string | null
+          stripe_transfer_id: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          booking_id: string
+          photographer_id: string
+          gross_cents?: number
+          client_fee_cents?: number | null
+          platform_fee_cents?: number | null
+          net_cents?: number | null
+          status?: 'pending' | 'eligible' | 'paid' | 'failed' | 'void'
+          eligible_at?: string | null
+          paid_at?: string | null
+          stripe_transfer_id?: string | null
+          created_at?: string
+        }
+        Update: {
+          gross_cents?: number
+          client_fee_cents?: number | null
+          platform_fee_cents?: number | null
+          net_cents?: number | null
+          status?: 'pending' | 'eligible' | 'paid' | 'failed' | 'void'
+          eligible_at?: string | null
+          paid_at?: string | null
+          stripe_transfer_id?: string | null
         }
         Relationships: []
       }
@@ -245,10 +476,12 @@ export type Database = {
           reminder_48h_sent_at: string | null
           reminder_day_sent_at: string | null
           expired_at: string | null
+          occurrence_start?: string | null
         }
         Insert: {
           id?: string
           slot_id: string
+          occurrence_start?: string | null
           client_id: string
           status?: 'pending' | 'confirmed' | 'cancelled' | 'completed'
           created_at?: string
@@ -474,6 +707,18 @@ export type Database = {
           source: BookingSource
         }
       }
+      submit_delivery: {
+        Args: { p_booking_id: string }
+        Returns: Database['public']['Tables']['deliveries']['Row']
+      }
+      approve_delivery: {
+        Args: { p_booking_id: string; p_by?: string }
+        Returns: Database['public']['Tables']['deliveries']['Row']
+      }
+      report_delivery_issue: {
+        Args: { p_booking_id: string; p_note: string }
+        Returns: Database['public']['Tables']['deliveries']['Row']
+      }
       claim_booking_email: {
         Args: { p_booking_id: string; p_kind: BookingEmailKind }
         Returns: {
@@ -633,6 +878,14 @@ export type Database = {
           caption: string | null
           sort_order: number
         }[]
+      }
+      public_photographer_indexable: {
+        Args: { p_id: string }
+        Returns: boolean
+      }
+      public_indexable_photographer_ids: {
+        Args: { [_ in never]: never }
+        Returns: string[]
       }
       accept_photographer_terms: {
         Args: { p_version: string }

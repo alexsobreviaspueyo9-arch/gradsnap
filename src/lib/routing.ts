@@ -2,6 +2,9 @@ import type { UserRole } from '@/types/database'
 
 export const ADMIN_HOME = '/admin'
 export const ONBOARDING_HOME = '/onboarding/select-role'
+// New photographer account area (outside /dashboard). Photographers land here
+// after login; the area guards itself in its layout.
+export const PHOTOGRAPHER_HOME = '/photographer'
 
 export const DASHBOARD_BASE: Record<UserRole, string> = {
   client: '/dashboard/client',
@@ -23,6 +26,7 @@ function isUnder(pathname: string, base: string): boolean {
 
 export function homePath({ isAdmin, role }: Viewer): string {
   if (isAdmin) return ADMIN_HOME
+  if (role === 'photographer') return PHOTOGRAPHER_HOME
   return role ? DASHBOARD_BASE[role] : ONBOARDING_HOME
 }
 

@@ -1,5 +1,6 @@
 import { Wordmark } from '@/components/brand/wordmark'
 import { CalendarPreview } from '@/components/landing/calendar-preview'
+import { SiteFooter } from '@/components/brand/site-footer'
 
 // Split screen: the form on the page colour, the product beside it on wide
 // screens (paper panel, Newsreader line, the calendar preview). No photo here:
@@ -10,7 +11,8 @@ export default function AuthLayout({
   children: React.ReactNode
 }) {
   return (
-    <div className="grid min-h-[100dvh] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+    <div className="flex min-h-[100dvh] flex-col">
+    <div className="grid flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
       <div className="flex min-w-0 flex-col px-4 py-6 sm:px-8">
         <header>
           <Wordmark />
@@ -29,6 +31,8 @@ export default function AuthLayout({
         </p>
         <CalendarPreview className="mt-12 w-full max-w-[400px]" />
       </aside>
+    </div>
+      <SiteFooter />
     </div>
   )
 }

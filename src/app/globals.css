@@ -7,11 +7,11 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, 'SFMono-Regular', Menlo, monospace;
   --font-heading: var(--font-sans);
-  /* Newsreader: large landing headlines only, never labels or buttons. */
-  --font-display: var(--font-newsreader), Georgia, serif;
+  /* Inter site-wide (editorial): headlines are Inter 700, not a serif. */
+  --font-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --color-seal: var(--seal);
   --color-success: var(--success);
   --color-success-fill: var(--success-fill);
@@ -60,20 +60,20 @@
    the calendar carry the colour. Contrast measured on the surface each role sits on.
    brick = act / selected, green = available / paid / done, amber = waiting, red = destructive. */
 :root {
-  --background: #faf8f4;          /* page, warm paper */
-  --foreground: #1f1b16;          /* primary text, 16.2:1 */
+  --background: #fbf8f4;          /* page, paper */
+  --foreground: #1a060d;          /* ink / maroon-950, 18:1 */
   --card: #ffffff;
-  --card-foreground: #1f1b16;
+  --card-foreground: #1a060d;
   --popover: #ffffff;
-  --popover-foreground: #1f1b16;
-  --primary: #9b3a24;             /* brick accent, white text 6.9:1 */
-  --primary-foreground: #ffffff;
-  --secondary: #efe9df;           /* raised: secondary button, active row */
-  --secondary-foreground: #1f1b16;
+  --popover-foreground: #1a060d;
+  --primary: #e5751f;             /* orange CTA fill, ink text 6.4:1 */
+  --primary-foreground: #1a060d;
+  --secondary: #f3e7e0;           /* raised: secondary button, active row */
+  --secondary-foreground: #861f41; /* maroon-700, 7.9:1 on secondary */
   --muted: #f1ece4;
-  --muted-foreground: #675e53;    /* secondary text, 6.0:1 on page, 5.4:1 on muted */
+  --muted-foreground: #5c4a50;    /* ink-2: secondary text, 8.1:1 page, 7.0:1 muted */
   --accent: #f6e4dc;              /* selected tint */
-  --accent-foreground: #7a2a18;   /* 8.9:1 on tint */
+  --accent-foreground: #861f41;   /* maroon-700, 8.6:1 on tint */
   --destructive: #b42318;         /* 6.2:1 on card */
   --success: #1b6e36;             /* 5.5:1 on its fill */
   --success-fill: #e3f1e6;
@@ -81,9 +81,9 @@
   --warning-fill: #fbefd9;
   --border: #e6e0d6;              /* hairline (decorative) */
   --input: #8a8074;               /* control edge, 3.9:1 on card */
-  --ring: #9b3a24;
-  --seal: #9b3a24;                /* signature: the graduation-day ring */
-  --paper: #f7f4ee;               /* landing sections */
+  --ring: #861f41;                /* maroon-700 on light */
+  --seal: #861f41;                /* signature: the graduation-day ring */
+  --paper: #fbf8f4;               /* landing sections */
   --chart-1: #e6e0d6;
   --chart-2: #8a8074;
   --chart-3: #9b3a24;
@@ -112,8 +112,8 @@
     --card-foreground: #f3efe8;
     --popover: #1d1a16;
     --popover-foreground: #f3efe8;
-    --primary: #e8957c;             /* dark text 7.4:1 */
-    --primary-foreground: #1f1b16;
+    --primary: #e5751f;             /* orange CTA, ink text */
+    --primary-foreground: #1a060d;
     --secondary: #2a2621;
     --secondary-foreground: #f3efe8;
     --muted: #2a2621;
@@ -127,7 +127,7 @@
     --warning-fill: #3a2a0a;
     --border: #36302a;
     --input: #857b6f;               /* 3.9:1 on card */
-    --ring: #e8957c;
+    --ring: #e5751f;
     --seal: #e8957c;
     --paper: #17140f;
     --chart-1: #36302a;
@@ -208,7 +208,7 @@
 [data-slot='button'],
 .group\/button {
   border-radius: 0.625rem;
-  font-weight: 500;
+  font-weight: 700;
 }
 
 /* Full-bleed horizontal strips that still start on the page's content edge. */
@@ -350,17 +350,16 @@
 
 /* Soft warm mesh behind the hero. Static gradients (no animation), so it is
    safe under reduced motion with nothing to disable. */
+/* Editorial: no gradients. Flat paper panel. */
 .gs-hero-mesh {
   background-color: var(--paper);
-  background-image:
-    radial-gradient(42rem 42rem at 82% -10%, color-mix(in oklab, var(--accent-2) 26%, transparent), transparent 60%),
-    radial-gradient(38rem 38rem at -8% 8%, color-mix(in oklab, var(--primary) 16%, transparent), transparent 58%);
 }
 
-/* Elevation helpers (depth without glows). */
-.gs-elev-1 { box-shadow: var(--elev-1); }
-.gs-elev-2 { box-shadow: var(--elev-2); }
-.gs-elev-3 { box-shadow: var(--elev-3); }
+/* Editorial: no drop shadows. "Elevation" becomes a 1px hairline so floating
+   surfaces stay separated without a glow. */
+.gs-elev-1,
+.gs-elev-2,
+.gs-elev-3 { box-shadow: 0 0 0 1px var(--border); }
 
 /* Hover lift for cards/tiles: compositor-friendly, reduced-motion safe. */
 .gs-lift {
@@ -370,19 +369,17 @@
   will-change: transform;
 }
 @media (hover: hover) {
-  .gs-lift:hover { transform: translateY(-4px); box-shadow: var(--elev-3); }
+  .gs-lift:hover { transform: translateY(-4px); border-color: var(--ring); }
 }
 @media (prefers-reduced-motion: reduce) {
   .gs-lift { transition: none; }
   .gs-lift:hover { transform: none; }
 }
 
-/* Gradient ink for a single emphasised headline word. */
+/* Editorial: no gradients. An emphasised headline word is solid maroon-700
+   on light (orange on dark), both legible. */
 .gs-grad-text {
-  background: var(--grad-warm);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--ring);
 }
 
 /* One-time entrance for above-the-fold content. The resting state is visible,
@@ -396,3 +393,278 @@
 @media (prefers-reduced-motion: reduce) {
   .gs-enter { animation: none; }
 }
+
+/* ============================================================================
+   LANDING — "bold editorial" (branch landing-editorial)
+   Scoped under .gs-editorial so it never affects logged-in screens or the
+   unslop token system above. Virginia Tech-inspired palette lives HERE, in one
+   place, so colours can be swapped. No gradients, no drop shadows, borders <=1px.
+   Motion: transform/opacity only; one easing; hover >=500ms; all motion is
+   disabled under prefers-reduced-motion and every surface is visible with JS off.
+   ============================================================================ */
+.gs-editorial {
+  /* palette — swap these to re-skin the whole landing */
+  --ed-maroon-950: #1a060d;
+  --ed-maroon-900: #2a0a14;
+  --ed-maroon-700: #861f41;
+  --ed-orange: #e5751f;
+  --ed-orange-hover: #c96413;
+  --ed-paper: #fbf8f4;
+  --ed-ink: #1a060d;
+  --ed-ink-2: #5c4a50;
+  --ed-on-dark: #ffffff;
+  --ed-on-dark-2: #b8b0b3;
+  --ed-line: rgba(26, 6, 13, 0.12);
+  --ed-line-dark: rgba(255, 255, 255, 0.1);
+  --ed-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* No background/color here: each consumer sets its own (the footer is maroon,
+     the landing + credits are paper), so an unlayered base rule never overrides
+     their bg/text utilities. */
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.02em;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Headlines: 700, tight tracking, tight leading */
+.gs-editorial .ed-display {
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 0.9;
+}
+
+/* Metadata: system monospace, uppercase, wide tracking */
+.gs-editorial .ed-meta {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+}
+
+/* On-dark sections */
+.gs-editorial .ed-on-dark { color: var(--ed-on-dark); }
+.gs-editorial .ed-on-dark-2 { color: var(--ed-on-dark-2); }
+
+/* Hero per-character reveal (pure CSS; resting state is visible, so content
+   shows with JS off and under reduced motion). */
+.gs-editorial .ed-char {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  /* Roomier than the 0.9 display leading so rising glyphs (G, p) are not
+     clipped by overflow:hidden at rest. */
+  line-height: 1.1;
+}
+.gs-editorial .ed-char > span {
+  display: inline-block;
+  will-change: transform;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gs-editorial .ed-char > span {
+    animation: ed-rise 1s var(--ed-ease) both;
+    animation-delay: calc(var(--i, 0) * 40ms);
+  }
+}
+@keyframes ed-rise {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+/* Marquee: duplicated track slides left; pause on hover/focus-within. */
+.gs-editorial .ed-marquee { overflow: hidden; }
+.gs-editorial .ed-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: ed-slide 18s linear infinite;
+}
+@media (max-width: 640px) {
+  .gs-editorial .ed-marquee-track { animation-duration: 14s; }
+}
+/* Trailing margin (not flex gap) on every card so the duplicated track tiles
+   seamlessly at translateX(-50%). */
+.gs-editorial .ed-marquee-card { margin-right: 1.25rem; }
+@keyframes ed-slide {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+/* Reduced motion: keep the marquee moving, just slower; the pause button lets
+   anyone stop it. Letter reveal and other effects are disabled (below). */
+@media (prefers-reduced-motion: reduce) {
+  /* Exempt from the global motion kill: the marquee keeps moving, just slower,
+     and has an explicit pause button (WCAG 2.2.2). !important beats the
+     `*{animation-duration:.01ms!important}` reset above. */
+  .gs-editorial .ed-marquee-track {
+    animation-duration: 45s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+
+/* Photo hover zoom (compositor-friendly) */
+/* Full colour, no hover effect. Clip to the card's radius. */
+.gs-editorial .ed-photo { overflow: hidden; }
+
+/* How-it-works rows (on maroon). Arrow hidden until hover/focus on hover
+   devices; always visible on touch. */
+.gs-editorial .ed-row { transition: background-color 0.5s var(--ed-ease); }
+.gs-editorial .ed-row-title { transition: transform 0.5s var(--ed-ease); display: inline-block; }
+.gs-editorial .ed-row-arrow { transition: opacity 0.5s var(--ed-ease), transform 0.5s var(--ed-ease); }
+@media (hover: hover) {
+  .gs-editorial .ed-row-arrow { opacity: 0; }
+  .gs-editorial .ed-row:hover { background-color: rgba(255, 255, 255, 0.05); }
+  .gs-editorial .ed-row:hover .ed-row-title { transform: translateX(16px); }
+  .gs-editorial .ed-row:hover .ed-row-arrow,
+  .gs-editorial .ed-row:focus-visible .ed-row-arrow { opacity: 1; transform: rotate(45deg); }
+}
+.gs-editorial .ed-row:focus-visible { outline: 2px solid var(--ed-orange); outline-offset: -2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gs-editorial .ed-char > span,
+  .gs-editorial .ed-photo img,
+  .gs-editorial .ed-row,
+  .gs-editorial .ed-row-title,
+  .gs-editorial .ed-row-arrow {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+  .gs-editorial .ed-row-arrow { opacity: 1; }
+}
+
+/* ── FullCalendar (photographer calendar) theming ────────────────────────────
+   Scoped under .gs-fc. Maps FullCalendar's CSS variables to the editorial
+   tokens so it needs no palette of its own. */
+.gs-fc {
+  --fc-border-color: var(--border);
+  --fc-page-bg-color: var(--card);
+  --fc-neutral-bg-color: var(--muted);
+  --fc-today-bg-color: var(--accent);
+  --fc-now-indicator-color: var(--primary);
+  --fc-button-text-color: var(--secondary-foreground);
+  --fc-button-bg-color: var(--secondary);
+  --fc-button-border-color: transparent;
+  --fc-button-hover-bg-color: var(--muted);
+  --fc-button-hover-border-color: transparent;
+  --fc-button-active-bg-color: var(--primary);
+  --fc-button-active-border-color: transparent;
+  --fc-event-bg-color: var(--success-fill);
+  --fc-event-border-color: var(--success);
+  --fc-event-text-color: var(--success);
+}
+.gs-fc .fc .fc-button {
+  border-radius: 0.625rem;
+  font-weight: 700;
+  text-transform: none;
+  box-shadow: none;
+}
+.gs-fc .fc .fc-button-primary:not(:disabled).fc-button-active {
+  color: var(--primary-foreground);
+}
+.gs-fc .fc .fc-toolbar-title {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-size: 1.125rem;
+}
+/* Open availability vs. booked (locked). */
+.gs-fc .fc-slot-open {
+  background: var(--success-fill);
+  border-color: var(--success);
+  color: var(--success);
+}
+.gs-fc .fc-slot-booked {
+  background: var(--secondary);
+  border-color: var(--border);
+  color: var(--muted-foreground);
+  opacity: 1;
+  cursor: not-allowed;
+}
+.gs-fc .fc-slot-booked .fc-event-title::after {
+  content: ' · booked';
+}
+
+/* ============================================================================
+   PHOTOGRAPHER DASHBOARD THEME (.dash-theme)
+   Re-skins /photographer/* (and the shared /account shell) with the landing
+   palette + typography, forced to light so OS dark mode can't turn it black.
+   Only the three landing hues (paper, maroon, orange) + their alpha tints.
+   ============================================================================ */
+.dash-theme {
+  color-scheme: light;
+  /* Landing palette as explicit light values (override the dark @media too). */
+  --background: #fbf8f4;
+  --foreground: #1a060d;
+  --card: #ffffff;
+  --card-foreground: #1a060d;
+  --popover: #ffffff;
+  --popover-foreground: #1a060d;
+  --primary: #e5751f;             /* orange */
+  --primary-foreground: #1a060d;  /* ink on orange */
+  --secondary: rgba(134, 31, 65, 0.06);
+  --secondary-foreground: #861f41;
+  --muted: rgba(134, 31, 65, 0.05);
+  --muted-foreground: #5c4a50;    /* ink-2 */
+  --accent: rgba(134, 31, 65, 0.08);
+  --accent-foreground: #861f41;
+  --border: rgba(26, 6, 13, 0.12);
+  --input: rgba(26, 6, 13, 0.18);
+  --ring: #861f41;                /* maroon-700 */
+  /* No green / no red: fold the functional tokens into the 3-hue palette. */
+  --destructive: #861f41;
+  --success: #861f41;
+  --success-fill: rgba(134, 31, 65, 0.1);
+  --warning: #1a060d;
+  --warning-fill: rgba(229, 117, 31, 0.16);
+  --seal: #861f41;
+
+  /* Dashboard accent vars for the opinionated surfaces (sidebar, chips, …). */
+  --dash-maroon: #2a0a14;
+  --dash-ink: #1a060d;
+  --dash-accent: #861f41;
+  --dash-orange: #e5751f;
+  --dash-orange-hover: #c96413;
+  --dash-on-dark-2: #b8b0b3;
+
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+/* Third-party widgets inherit the landing font. */
+.dash-theme .fc,
+.dash-theme .gs-fc,
+.dash-theme input,
+.dash-theme select,
+.dash-theme textarea,
+.dash-theme button {
+  font-family: inherit;
+}
+
+/* FullCalendar re-skin inside the dashboard: maroon grid, orange today/now,
+   availability = maroon fill, booked = orange fill (no green). */
+.dash-theme .gs-fc {
+  --fc-border-color: rgba(26, 6, 13, 0.1);
+  --fc-today-bg-color: rgba(229, 117, 31, 0.12);
+  --fc-now-indicator-color: var(--dash-orange);
+}
+.dash-theme .gs-fc .fc-slot-open {
+  background: var(--dash-accent);
+  border-color: var(--dash-accent);
+  color: #ffffff;
+}
+.dash-theme .gs-fc .fc-slot-booked {
+  background: var(--dash-orange);
+  border-color: var(--dash-orange);
+  color: var(--dash-ink);
+}
+
+/* Status chips (mono style). */
+.dash-theme .dash-chip {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+.dash-theme .dash-chip-action { background: var(--dash-orange); color: var(--dash-ink); }
+.dash-theme .dash-chip-progress { background: rgba(134, 31, 65, 0.1); color: var(--dash-accent); }
+.dash-theme .dash-chip-done { background: var(--dash-accent); color: #ffffff; }
