@@ -9,6 +9,20 @@ import type { NotificationPrefs } from '@/lib/notification-prefs'
 
 type Result = { error: string } | { ok: true }
 
+// Sensitive changes (email, password) require the elevated session when the
+// account has two-factor enabled: a factor exists (nextLevel aal2) but the
+// session hasn't cleared it (currentLevel below aal2). Returns an error string
+// when the step is still owed, or null when it's fine to proceed.
+async function mfaStepOwed(
+  supabase: Awaited<ReturnType<typeof createClient>>
+): Promise<string | null> {
+  const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+  if (data && data.currentLevel !== 'aal2' && data.nextLevel === 'aal2') {
+    return 'Please complete two-factor authentication before changing this.'
+  }
+  return null
+}
+
 // Security alerts are always sent (not toggleable): an in-app notification + email.
 async function sendSecurityAlert(userId: string, email: string, what: string): Promise<void> {
   const service = createServiceClient()
@@ -34,6 +48,8 @@ export async function updateEmail(email: string): Promise<Result> {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user?.email) return { error: 'Not signed in' }
+  const owed = await mfaStepOwed(supabase)
+  if (owed) return { error: owed }
   const { error } = await supabase.auth.updateUser({ email })
   if (error) return { error: error.message }
   await sendSecurityAlert(user.id, user.email, 'Your email')
@@ -47,6 +63,8 @@ export async function updatePassword(current: string, next: string): Promise<Res
     data: { user },
   } = await supabase.auth.getUser()
   if (!user?.email) return { error: 'Not signed in' }
+  const owed = await mfaStepOwed(supabase)
+  if (owed) return { error: owed }
   // Verify the current password before changing it.
   const { error: verifyError } = await supabase.auth.signInWithPassword({
     email: user.email,
