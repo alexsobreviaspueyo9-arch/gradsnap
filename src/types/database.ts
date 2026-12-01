@@ -92,6 +92,7 @@ export type Database = {
           website_url: string | null
           avatar_url: string | null
           listed?: boolean
+          setup_complete?: boolean
           social_links: SocialLink[]
           weekly_availability: WeeklyAvailability
           payment_link: string | null
@@ -880,6 +881,14 @@ export type Database = {
         }[]
       }
       public_photographer_indexable: {
+        Args: { p_id: string }
+        Returns: boolean
+      }
+      is_setup_complete: {
+        Args: { p_id: string }
+        Returns: boolean
+      }
+      refresh_setup_complete: {
         Args: { p_id: string }
         Returns: boolean
       }

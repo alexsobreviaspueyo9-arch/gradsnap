@@ -1,16 +1,19 @@
-import { User, Calendar, Images, MessageSquare, Bell, Wallet, type LucideIcon } from 'lucide-react'
+import { Home, User, Calendar, Images, MessageSquare, Bell, Wallet, type LucideIcon } from 'lucide-react'
 
 export type AccountNavItem = {
-  key: 'profile' | 'calendar' | 'sessions' | 'messages' | 'notifications' | 'earnings'
+  key: 'home' | 'profile' | 'calendar' | 'sessions' | 'messages' | 'notifications' | 'earnings'
   href: string
   label: string
   icon: LucideIcon
   // Which unread counter to show as a badge, if any.
   badge?: 'messages' | 'notifications' | 'sessions'
+  // Exact-match active state (so Home isn't active on every /photographer/* page).
+  exact?: boolean
 }
 
 // One array drives the sidebar.
 export const PHOTOGRAPHER_NAV: AccountNavItem[] = [
+  { key: 'home', href: '/photographer', label: 'Home', icon: Home, exact: true },
   { key: 'profile', href: '/photographer/profile', label: 'Profile', icon: User },
   { key: 'calendar', href: '/photographer/calendar', label: 'Calendar', icon: Calendar },
   { key: 'sessions', href: '/photographer/sessions', label: 'Sessions', icon: Images, badge: 'sessions' },

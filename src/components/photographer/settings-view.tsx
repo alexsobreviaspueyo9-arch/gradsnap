@@ -48,9 +48,9 @@ const BUFFER_OPTIONS: { value: number; label: string }[] = [
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="border-t border-border py-6">
-      <h2 className="mb-4 text-lg font-bold tracking-[-0.02em]">{title}</h2>
-      {children}
+    <section className="rounded-3xl border border-[color:var(--dash-accent)]/10 bg-card p-6 sm:p-8">
+      <h2 className="text-xl font-bold tracking-[-0.03em]">{title}</h2>
+      <div className="mt-4">{children}</div>
     </section>
   )
 }
@@ -214,11 +214,11 @@ export function SettingsView({
   }
 
   return (
-    <div>
-      <h1 className="text-2xl font-bold tracking-[-0.03em]">Settings</h1>
+    <div className="flex flex-col gap-4 [&_input[type=checkbox]]:size-4 [&_input[type=checkbox]]:accent-[var(--dash-orange)]">
+      <h1 className="text-4xl font-bold tracking-[-0.05em]">Settings</h1>
 
       {paused ? (
-        <p className="mt-4 rounded-2xl border border-border bg-muted px-4 py-3 text-sm text-foreground">
+        <p className="rounded-2xl border border-[color:var(--dash-accent)]/20 bg-card px-4 py-3 text-sm text-foreground">
           New bookings are paused. Your profile is hidden from search.
         </p>
       ) : null}

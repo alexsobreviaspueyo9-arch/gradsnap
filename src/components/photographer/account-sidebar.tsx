@@ -18,15 +18,18 @@ export function AccountSidebar({
   avatarUrl,
   unread,
   variant,
+  setup,
 }: {
   name: string
   avatarUrl: string | null
   unread: Unread
   variant: 'photographer' | 'client'
+  setup?: { complete: boolean; percent: number } | null
 }) {
   const pathname = usePathname()
   const nav = variant === 'client' ? CLIENT_NAV : PHOTOGRAPHER_NAV
   const initial = name.trim().charAt(0).toUpperCase() || 'G'
+  const showSetup = variant === 'photographer' && setup != null && !setup.complete
 
   return (
     <aside className="md:w-64 md:shrink-0">
@@ -59,7 +62,9 @@ export function AccountSidebar({
           className="mt-2 flex gap-1 overflow-x-auto md:flex-col md:overflow-visible"
         >
           {nav.map((item) => {
-            const active = pathname === item.href || pathname.startsWith(`${item.href}/`)
+            const active = item.exact
+              ? pathname === item.href
+              : pathname === item.href || pathname.startsWith(`${item.href}/`)
             const count = item.badge ? unread[item.badge] : 0
             const Icon = item.icon
             return (
@@ -116,6 +121,30 @@ export function AccountSidebar({
             </button>
           </form>
         </div>
+
+        {showSetup ? (
+          <Link
+            href="/photographer"
+            className="mt-3 block rounded-xl bg-white/5 p-3 transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dash-orange)]"
+          >
+            <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-[color:var(--dash-on-dark-2)]">
+              Setup {setup!.percent}%
+            </span>
+            <span
+              role="progressbar"
+              aria-valuenow={setup!.percent}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Profile setup progress"
+              className="mt-1.5 block h-1.5 w-full overflow-hidden rounded-full bg-white/15"
+            >
+              <span
+                className="block h-full rounded-full bg-[var(--dash-orange)]"
+                style={{ width: `${setup!.percent}%` }}
+              />
+            </span>
+          </Link>
+        ) : null}
       </div>
     </aside>
   )
