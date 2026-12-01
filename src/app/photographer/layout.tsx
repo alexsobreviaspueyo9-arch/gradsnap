@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { enforceMfa } from '@/lib/mfa'
 import { needsTermsAcceptance, PHOTOGRAPHER_TERMS_PATH } from '@/lib/photographer-terms'
 import { AccountSidebar } from '@/components/photographer/account-sidebar'
 import { loadUnread } from '@/lib/account-badges'
@@ -14,6 +15,7 @@ export default async function PhotographerLayout({ children }: { children: React
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) redirect('/login')
+  await enforceMfa()
 
   const { data: pp } = await supabase
     .from('photographer_profiles')

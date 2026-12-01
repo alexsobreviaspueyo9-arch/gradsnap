@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { signOut } from '@/lib/actions/auth'
 import { setAnalyticsOptOut } from '@/lib/posthog'
+import { MfaSettings } from '@/components/photographer/mfa-settings'
 import {
   updateEmail,
   updatePassword,
@@ -91,6 +92,8 @@ export function SettingsView({
   prefs: initialPrefs,
   searchIndexing: initialSearchIndexing,
   analyticsOptOut: initialAnalyticsOptOut,
+  mfaEnabled,
+  mfaFactorId,
   bookingPrefs: initialBookingPrefs,
 }: {
   email: string
@@ -99,6 +102,8 @@ export function SettingsView({
   prefs: Prefs
   searchIndexing: boolean
   analyticsOptOut: boolean
+  mfaEnabled: boolean
+  mfaFactorId: string | null
   bookingPrefs: BookingPreferences
 }) {
   const [newEmail, setNewEmail] = useState(email)
@@ -275,6 +280,10 @@ export function SettingsView({
             </p>
           )}
         </div>
+      </Section>
+
+      <Section title="Security">
+        <MfaSettings enabled={mfaEnabled} factorId={mfaFactorId} />
       </Section>
 
       <Section title="Notifications">

@@ -53,6 +53,13 @@ export function LoginForm() {
       return
     }
 
+    // Two-factor: if the account has it, finish the second step first.
+    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+    if (aal && aal.currentLevel !== 'aal2' && aal.nextLevel === 'aal2') {
+      router.push(next ? `/mfa?next=${encodeURIComponent(next)}` : '/mfa')
+      return
+    }
+
     const { data: profile } = await supabase
       .from('profiles')
       .select('role')

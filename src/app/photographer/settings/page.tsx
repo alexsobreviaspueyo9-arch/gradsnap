@@ -33,6 +33,9 @@ export default async function SettingsPage() {
         .maybeSingle()
     : { data: null }
 
+  const { data: factors } = await supabase.auth.mfa.listFactors()
+  const totpFactor = factors?.totp[0] ?? null
+
   return (
     <SettingsView
       email={user.email ?? ''}
@@ -41,6 +44,8 @@ export default async function SettingsPage() {
       prefs={withPrefDefaults(prefs)}
       searchIndexing={settings?.search_indexing ?? true}
       analyticsOptOut={settings?.analytics_opt_out ?? false}
+      mfaEnabled={totpFactor !== null}
+      mfaFactorId={totpFactor?.id ?? null}
       bookingPrefs={{
         min_notice_hours: settings?.min_notice_hours ?? 24,
         booking_window_days: settings?.booking_window_days ?? 90,

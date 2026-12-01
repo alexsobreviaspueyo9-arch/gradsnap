@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { enforceMfa } from '@/lib/mfa'
 import { AccountSidebar } from '@/components/photographer/account-sidebar'
 import { loadUnread } from '@/lib/account-badges'
 import { Wordmark } from '@/components/brand/wordmark'
@@ -13,6 +14,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) redirect('/login')
+  await enforceMfa()
 
   const { data: profile } = await supabase
     .from('profiles')
