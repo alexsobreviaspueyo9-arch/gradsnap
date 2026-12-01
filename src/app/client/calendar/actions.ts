@@ -12,7 +12,10 @@ type ReserveResult = { error: string } | { ok: true; redirectUrl: string }
 // Reserve a slot. Three modes: real Stripe checkout (payments live), a dev-only
 // simulator that runs the whole flow without Stripe, or disabled (no hold, no
 // session) while payments are off.
-export async function reserveSession(slotId: string): Promise<ReserveResult> {
+export async function reserveSession(
+  slotId: string,
+  occurrenceStart: string | null = null
+): Promise<ReserveResult> {
   const supabase = await createClient()
   const {
     data: { user },
@@ -40,6 +43,7 @@ export async function reserveSession(slotId: string): Promise<ReserveResult> {
       p_slot_id: slotId,
       p_client_id: user.id,
       p_ref_code: null,
+      p_occurrence_start: occurrenceStart,
     })
     if (error || !bookingId) return { error: error?.message ?? 'Could not complete the booking.' }
     await runPostBooking(bookingId)
@@ -62,6 +66,7 @@ export async function reserveSession(slotId: string): Promise<ReserveResult> {
     slotId,
     clientId: user.id,
     photographerId: slot.photographer_id,
+    occurrenceStart,
     sessionPrice: pp?.base_price ?? 0,
     photographerName: pp?.display_name ?? 'Photographer',
     successUrl: `${SITE_URL}/client/calendar?booked=${slotId}`,

@@ -30,6 +30,10 @@ export type CalendarSlotRow = {
   place_name: string | null
   base_price: number | null
   status: string
+  rrule: string | null
+  starts_at: string | null
+  ends_at: string | null
+  exdates: string[] | null
 }
 
 export type PhotographerLegend = {

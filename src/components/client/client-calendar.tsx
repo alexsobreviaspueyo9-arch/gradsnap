@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import FullCalendar from '@fullcalendar/react'
 import timeGridPlugin from '@fullcalendar/timegrid'
 import dayGridPlugin from '@fullcalendar/daygrid'
+import rrulePlugin from '@fullcalendar/rrule'
 import type { EventClickArg, EventInput } from '@fullcalendar/core'
 import { toast } from 'sonner'
 import { zonedDateTime } from '@/lib/date'
@@ -12,6 +13,15 @@ import { reserveSession } from '@/app/client/calendar/actions'
 import { SessionPopover } from './session-popover'
 
 const TZ = 'America/New_York'
+
+// iCal UTC stamp, e.g. 20270510T130000Z.
+function toICS(iso: string): string {
+  return new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
+}
+function durationString(startIso: string, endIso: string): string {
+  const mins = Math.max(0, Math.round((new Date(endIso).getTime() - new Date(startIso).getTime()) / 60000))
+  return `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`
+}
 
 export function ClientCalendar({
   slots,
@@ -24,6 +34,7 @@ export function ClientCalendar({
   const slotById = useMemo(() => new Map(slots.map((s) => [s.slot_id, s])), [slots])
   const [hidden, setHidden] = useState<Set<string>>(new Set())
   const [selected, setSelected] = useState<CalendarSlotRow | null>(null)
+  const [occurrence, setOccurrence] = useState<string | null>(null)
   const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null)
   const [reserving, setReserving] = useState(false)
 
@@ -34,17 +45,31 @@ export function ClientCalendar({
         .map((s) => {
           const color = colorForPhotographer(s.photographer_id)
           const booked = s.status !== 'open'
-          return {
+          const title = `${s.photographer_name ?? 'Photographer'} photography session`
+          const base = {
             id: s.slot_id,
-            title: `${s.photographer_name ?? 'Photographer'} photography session`,
-            start: zonedDateTime(s.slot_date, s.start_time.slice(0, 5)).toISOString(),
-            end: zonedDateTime(s.slot_date, s.end_time.slice(0, 5)).toISOString(),
+            title,
             backgroundColor: booked ? '#2A0A14' : color.bg,
             borderColor: booked ? '#2A0A14' : color.bg,
             textColor: booked ? '#B8B0B3' : color.text,
             editable: false,
-            classNames: booked ? ['gs-cal-booked'] : [],
             extendedProps: { status: s.status },
+          }
+          // Recurring slot: expand its occurrences via the rrule plugin.
+          if (s.rrule && s.starts_at && s.ends_at) {
+            const exLines = (s.exdates ?? [])
+              .map((d) => `EXDATE:${toICS(d)}`)
+              .join('\n')
+            return {
+              ...base,
+              rrule: `DTSTART:${toICS(s.starts_at)}\nRRULE:${s.rrule}${exLines ? `\n${exLines}` : ''}`,
+              duration: durationString(s.starts_at, s.ends_at),
+            }
+          }
+          return {
+            ...base,
+            start: zonedDateTime(s.slot_date, s.start_time.slice(0, 5)).toISOString(),
+            end: zonedDateTime(s.slot_date, s.end_time.slice(0, 5)).toISOString(),
           }
         }),
     [slots, hidden]
@@ -54,6 +79,9 @@ export function ClientCalendar({
     const slot = slotById.get(arg.event.id)
     if (!slot || slot.status !== 'open') return
     setAnchor({ x: arg.jsEvent.clientX, y: arg.jsEvent.clientY })
+    // For recurring slots this is the clicked occurrence; for single slots it is
+    // the slot's own start.
+    setOccurrence(arg.event.start ? arg.event.start.toISOString() : null)
     setSelected(slot)
   }
 
@@ -69,7 +97,7 @@ export function ClientCalendar({
   async function onReserve() {
     if (!selected) return
     setReserving(true)
-    const res = await reserveSession(selected.slot_id)
+    const res = await reserveSession(selected.slot_id, occurrence)
     setReserving(false)
     if ('error' in res) {
       toast.error(res.error)
@@ -110,7 +138,7 @@ export function ClientCalendar({
       {legend.length > 0 ? (
         <div className="overflow-hidden rounded-3xl border border-[color:var(--dash-accent)]/10 bg-card p-2 sm:p-4">
           <FullCalendar
-            plugins={[timeGridPlugin, dayGridPlugin]}
+            plugins={[timeGridPlugin, dayGridPlugin, rrulePlugin]}
             initialView="timeGridWeek"
             timeZone={TZ}
             headerToolbar={{ left: 'prev,next today', center: 'title', right: 'timeGridWeek,timeGridDay,dayGridMonth' }}
@@ -168,6 +196,7 @@ export function ClientCalendar({
           paymentsEnabled={paymentsEnabled}
           reserving={reserving}
           anchor={anchor}
+          occurrenceStart={occurrence}
           onReserve={onReserve}
           onClose={() => setSelected(null)}
         />

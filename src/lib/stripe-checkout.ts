@@ -8,6 +8,7 @@ export async function createBookingCheckout(params: {
   slotId: string
   clientId: string
   photographerId: string
+  occurrenceStart: string | null
   sessionPrice: number
   photographerName: string
   successUrl: string
@@ -31,6 +32,7 @@ export async function createBookingCheckout(params: {
       slot_id: params.slotId,
       client_id: params.clientId,
       photographer_id: params.photographerId,
+      occurrence_start: params.occurrenceStart ?? '',
     },
     success_url: params.successUrl,
     cancel_url: params.cancelUrl,
