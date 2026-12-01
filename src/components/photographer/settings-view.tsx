@@ -1,10 +1,14 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { toast } from 'sonner'
+import { cn } from '@/lib/utils'
+import { CONTACT_PATH, ACCESSIBILITY_PATH } from '@/lib/site'
+import { PHOTOGRAPHER_TERMS_PATH } from '@/lib/photographer-terms'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { signOut } from '@/lib/actions/auth'
 import { setAnalyticsOptOut } from '@/lib/posthog'
 import { MfaSettings } from '@/components/photographer/mfa-settings'
@@ -431,6 +435,46 @@ export function SettingsView({
             </Button>
           </form>
         </div>
+      </Section>
+
+      <Section title="Your data">
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-muted-foreground">
+            Download a ZIP of the information we store for your account.
+          </p>
+          <div>
+            <a
+              href="/api/account/export"
+              className={cn(buttonVariants({ variant: 'outline' }))}
+              download
+            >
+              Download my data
+            </a>
+          </div>
+        </div>
+      </Section>
+
+      <Section title="Help &amp; legal">
+        <ul className="flex flex-col gap-2 text-sm">
+          <li>
+            <Link href={CONTACT_PATH} className="font-semibold underline underline-offset-4">
+              Contact support
+            </Link>
+          </li>
+          <li>
+            <Link href={ACCESSIBILITY_PATH} className="font-semibold underline underline-offset-4">
+              Accessibility statement
+            </Link>
+          </li>
+          <li>
+            <Link
+              href={PHOTOGRAPHER_TERMS_PATH}
+              className="font-semibold underline underline-offset-4"
+            >
+              Photographer terms
+            </Link>
+          </li>
+        </ul>
       </Section>
 
       <Section title="Danger zone">
