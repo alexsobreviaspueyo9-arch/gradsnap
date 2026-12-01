@@ -20,7 +20,7 @@ describe('homePath', () => {
   })
 
   it('sends each role to its dashboard and role-less users to onboarding', () => {
-    expect(homePath(client)).toBe('/dashboard/client')
+    expect(homePath(client)).toBe('/client/calendar')
     expect(homePath(photographer)).toBe('/photographer')
     expect(homePath(noRole)).toBe('/onboarding/select-role')
   })
@@ -29,7 +29,7 @@ describe('homePath', () => {
 describe('redirectFor', () => {
   it('moves signed-in users off the auth pages to their home', () => {
     expect(redirectFor('/login', admin)).toBe('/admin')
-    expect(redirectFor('/register', client)).toBe('/dashboard/client')
+    expect(redirectFor('/register', client)).toBe('/client/calendar')
   })
 
   it('keeps admins out of onboarding and the dashboards', () => {
@@ -45,7 +45,7 @@ describe('redirectFor', () => {
 
   it('keeps each role inside its own dashboard (unchanged behaviour)', () => {
     expect(redirectFor('/dashboard/client/messages', client)).toBeNull()
-    expect(redirectFor('/dashboard/photographer', client)).toBe('/dashboard/client')
+    expect(redirectFor('/dashboard/photographer', client)).toBe('/client/calendar')
     expect(redirectFor('/dashboard/client', photographer)).toBe('/photographer')
     expect(redirectFor('/dashboard/client', noRole)).toBe('/onboarding/select-role')
   })
@@ -75,7 +75,7 @@ describe('afterSignInPath', () => {
 
   it('follows next for users with a role, else their dashboard', () => {
     expect(afterSignInPath(photographer, '/reclamar/abc')).toBe('/reclamar/abc')
-    expect(afterSignInPath(client, null)).toBe('/dashboard/client')
+    expect(afterSignInPath(client, null)).toBe('/client/calendar')
   })
 })
 

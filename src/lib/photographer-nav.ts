@@ -22,8 +22,10 @@ export const PHOTOGRAPHER_NAV: AccountNavItem[] = [
   { key: 'earnings', href: '/photographer/earnings', label: 'Earnings', icon: Wallet },
 ]
 
-// Clients reuse the same shell + components with a smaller nav.
+// Clients reuse the same shell + components. Their home is the calendar.
 export const CLIENT_NAV: AccountNavItem[] = [
-  { key: 'messages', href: '/account/messages', label: 'Messages', icon: MessageSquare, badge: 'messages' },
-  { key: 'notifications', href: '/account/notifications', label: 'Notifications', icon: Bell, badge: 'notifications' },
+  { key: 'calendar', href: '/client/calendar', label: 'Calendar', icon: Calendar },
+  { key: 'profile', href: '/client/profile', label: 'Profile', icon: User },
+  { key: 'messages', href: '/client/messages', label: 'Messages', icon: MessageSquare, badge: 'messages' },
+  { key: 'sessions', href: '/client/sessions', label: 'Sessions', icon: Images, badge: 'sessions' },
 ]

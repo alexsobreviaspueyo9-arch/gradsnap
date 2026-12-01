@@ -5,6 +5,8 @@ export const ONBOARDING_HOME = '/onboarding/select-role'
 // New photographer account area (outside /dashboard). Photographers land here
 // after login; the area guards itself in its layout.
 export const PHOTOGRAPHER_HOME = '/photographer'
+// New client account area (outside /dashboard); the calendar is its home.
+export const CLIENT_HOME = '/client/calendar'
 
 export const DASHBOARD_BASE: Record<UserRole, string> = {
   client: '/dashboard/client',
@@ -27,7 +29,8 @@ function isUnder(pathname: string, base: string): boolean {
 export function homePath({ isAdmin, role }: Viewer): string {
   if (isAdmin) return ADMIN_HOME
   if (role === 'photographer') return PHOTOGRAPHER_HOME
-  return role ? DASHBOARD_BASE[role] : ONBOARDING_HOME
+  if (role === 'client') return CLIENT_HOME
+  return ONBOARDING_HOME
 }
 
 // Where the proxy sends a signed-in user, or null to let the request through.

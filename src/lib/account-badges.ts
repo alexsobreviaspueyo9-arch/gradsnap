@@ -27,6 +27,14 @@ export async function loadUnread(
       .select('id', { count: 'exact', head: true })
       .in('status', ['awaiting_photos', 'issue_reported'])
     sessions = count ?? 0
+  } else {
+    // Client: upcoming confirmed sessions (RLS scopes bookings to the client).
+    const { count } = await supabase
+      .from('bookings')
+      .select('id', { count: 'exact', head: true })
+      .eq('client_id', userId)
+      .eq('status', 'confirmed')
+    sessions = count ?? 0
   }
 
   const readCol = role === 'photographer' ? 'photographer_last_read_at' : 'client_last_read_at'
