@@ -10,18 +10,22 @@ export type ChatConversation = {
   id: string
   created_at: string
   counterpartName: string
+  counterpartAvatarUrl?: string | null
+  lastReadAt?: string | null
 }
 
 export type Conversation = ChatConversation & {
   canWrite: boolean
   lastMessage: Pick<BookingMessage, 'body' | 'created_at' | 'sender_id'> | null
+  unread: boolean
 }
 
 // Newest activity first; a conversation without messages sorts by when it
 // was started.
 export function buildConversations(
   conversations: ChatConversation[],
-  messages: Pick<BookingMessage, 'conversation_id' | 'body' | 'created_at' | 'sender_id'>[]
+  messages: Pick<BookingMessage, 'conversation_id' | 'body' | 'created_at' | 'sender_id'>[],
+  userId?: string
 ): Conversation[] {
   const lastByConversation = new Map<string, Conversation['lastMessage']>()
   for (const message of messages) {
@@ -36,11 +40,16 @@ export function buildConversations(
   }
 
   return conversations
-    .map((conversation) => ({
-      ...conversation,
-      canWrite: true,
-      lastMessage: lastByConversation.get(conversation.id) ?? null,
-    }))
+    .map((conversation) => {
+      const lastMessage = lastByConversation.get(conversation.id) ?? null
+      const unread = Boolean(
+        userId &&
+          lastMessage &&
+          lastMessage.sender_id !== userId &&
+          (!conversation.lastReadAt || lastMessage.created_at > conversation.lastReadAt)
+      )
+      return { ...conversation, canWrite: true, lastMessage, unread }
+    })
     .sort((a, b) =>
       (b.lastMessage?.created_at ?? b.created_at).localeCompare(
         a.lastMessage?.created_at ?? a.created_at
@@ -67,7 +76,9 @@ async function loadChatConversations(
   role: 'client' | 'photographer',
   userId: string
 ): Promise<ChatConversation[]> {
-  let query = supabase.from('conversations').select('id, created_at, client_id, photographer_id')
+  let query = supabase
+    .from('conversations')
+    .select('id, created_at, client_id, photographer_id, client_last_read_at, photographer_last_read_at')
   if (role === 'photographer') {
     const { data: profile } = await supabase
       .from('photographer_profiles')
@@ -83,13 +94,15 @@ async function loadChatConversations(
   if (!conversations || conversations.length === 0) return []
 
   const names = new Map<string, string>()
+  const avatars = new Map<string, string | null>()
   if (role === 'client') {
     const { data: photographers } = await supabase
       .from('photographer_profiles')
-      .select('id, display_name')
+      .select('id, display_name, avatar_url')
       .in('id', [...new Set(conversations.map((c) => c.photographer_id))])
     for (const p of photographers ?? []) {
       names.set(p.id, p.display_name ?? 'Your photographer')
+      avatars.set(p.id, p.avatar_url ?? null)
     }
   } else {
     const { data: clients } = await supabase
@@ -107,6 +120,8 @@ async function loadChatConversations(
     counterpartName:
       names.get(role === 'client' ? c.photographer_id : c.client_id) ??
       (role === 'client' ? 'Your photographer' : 'Client'),
+    counterpartAvatarUrl: role === 'client' ? (avatars.get(c.photographer_id) ?? null) : null,
+    lastReadAt: role === 'client' ? c.client_last_read_at : c.photographer_last_read_at,
   }))
 }
 
@@ -125,7 +140,7 @@ export async function loadConversations(
     .order('created_at', { ascending: false })
     .limit(THREAD_LIMIT)
 
-  return buildConversations(conversations, messages ?? [])
+  return buildConversations(conversations, messages ?? [], userId)
 }
 
 export async function loadThread(
