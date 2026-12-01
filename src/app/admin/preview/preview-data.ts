@@ -165,6 +165,7 @@ function conversation(counterpartName: string): Conversation {
     created_at: '2026-10-10T10:00:00Z',
     counterpartName,
     canWrite: true,
+    unread: false,
     lastMessage: { body: last.body, created_at: last.created_at, sender_id: last.sender_id },
   }
 }

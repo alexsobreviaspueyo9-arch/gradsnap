@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import Image from 'next/image'
 import { ChevronLeft, MessageCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatMessageTime, type Conversation } from '@/lib/chat'
@@ -40,19 +41,51 @@ function ConversationList({
               href={`${basePath}?conversation=${c.id}`}
               aria-current={isActive ? 'page' : undefined}
               className={cn(
-                'block rounded-2xl px-4 py-3 transition-colors',
+                'flex items-center gap-3 rounded-2xl px-3 py-3 transition-colors',
                 isActive ? 'bg-accent border-l-[3px] border-l-primary' : 'hover:bg-muted'
               )}
             >
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="truncate font-medium">{c.counterpartName}</span>
-                {c.lastMessage && (
-                  <span className="shrink-0 text-xs text-muted-foreground">
-                    {formatMessageTime(c.lastMessage.created_at)}
+              {c.counterpartAvatarUrl ? (
+                <Image
+                  src={c.counterpartAvatarUrl}
+                  alt=""
+                  width={40}
+                  height={40}
+                  className="size-10 shrink-0 rounded-full object-cover"
+                />
+              ) : (
+                <span
+                  aria-hidden
+                  className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted font-bold text-muted-foreground"
+                >
+                  {c.counterpartName.trim().charAt(0).toUpperCase() || 'G'}
+                </span>
+              )}
+              <span className="min-w-0 flex-1">
+                <span className="flex items-baseline justify-between gap-3">
+                  <span className={cn('truncate', c.unread ? 'font-bold' : 'font-medium')}>
+                    {c.counterpartName}
                   </span>
-                )}
-              </div>
-              <p className="mt-1 truncate text-sm text-muted-foreground">{preview}</p>
+                  {c.lastMessage && (
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      {formatMessageTime(c.lastMessage.created_at)}
+                    </span>
+                  )}
+                </span>
+                <span className="mt-1 flex items-center gap-2">
+                  <span
+                    className={cn(
+                      'min-w-0 flex-1 truncate text-sm',
+                      c.unread ? 'font-medium text-foreground' : 'text-muted-foreground'
+                    )}
+                  >
+                    {preview}
+                  </span>
+                  {c.unread ? (
+                    <span aria-label="Unread" className="size-2.5 shrink-0 rounded-full bg-[var(--dash-orange)]" />
+                  ) : null}
+                </span>
+              </span>
             </Link>
           </li>
         )

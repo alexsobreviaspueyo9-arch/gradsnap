@@ -1,12 +1,13 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import FullCalendar from '@fullcalendar/react'
 import timeGridPlugin from '@fullcalendar/timegrid'
 import dayGridPlugin from '@fullcalendar/daygrid'
 import rrulePlugin from '@fullcalendar/rrule'
 import type { EventClickArg, EventInput } from '@fullcalendar/core'
 import { toast } from 'sonner'
+import { createClient } from '@/lib/supabase/client'
 import { zonedDateTime } from '@/lib/date'
 import { colorForPhotographer, legendFromSlots, type CalendarSlotRow } from '@/lib/client-calendar'
 import { reserveSession } from '@/app/client/calendar/actions'
@@ -24,12 +25,47 @@ function durationString(startIso: string, endIso: string): string {
 }
 
 export function ClientCalendar({
-  slots,
+  slots: initialSlots,
   paymentsEnabled,
 }: {
   slots: CalendarSlotRow[]
   paymentsEnabled: boolean
 }) {
+  const [slots, setSlots] = useState(initialSlots)
+
+  // Live updates: a slot booked (or held) by anyone turns grey for every client.
+  useEffect(() => {
+    const supabase = createClient()
+    const channel = supabase
+      .channel('client-calendar')
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'availability_slots' },
+        (payload) => {
+          const row = payload.new as {
+            id: string
+            is_booked: boolean
+            held_by: string | null
+            held_until: string | null
+          }
+          const status = row.is_booked
+            ? 'booked'
+            : row.held_until && new Date(row.held_until).getTime() > Date.now()
+              ? 'held'
+              : 'open'
+          setSlots((prev) =>
+            prev.some((s) => s.slot_id === row.id)
+              ? prev.map((s) => (s.slot_id === row.id ? { ...s, status } : s))
+              : prev
+          )
+        }
+      )
+      .subscribe()
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [])
+
   const legend = useMemo(() => legendFromSlots(slots), [slots])
   const slotById = useMemo(() => new Map(slots.map((s) => [s.slot_id, s])), [slots])
   const [hidden, setHidden] = useState<Set<string>>(new Set())
