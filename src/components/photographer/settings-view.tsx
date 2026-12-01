@@ -1,16 +1,18 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { signOut } from '@/lib/actions/auth'
+import { setAnalyticsOptOut } from '@/lib/posthog'
 import {
   updateEmail,
   updatePassword,
   updateNotificationPrefs,
   updateListed,
+  updatePrivacySettings,
   requestAccountDeletion,
   signOutEverywhere,
 } from '@/app/photographer/settings/actions'
@@ -30,11 +32,15 @@ export function SettingsView({
   provider,
   listed,
   prefs: initialPrefs,
+  searchIndexing: initialSearchIndexing,
+  analyticsOptOut: initialAnalyticsOptOut,
 }: {
   email: string
   provider: string
   listed: boolean
   prefs: Prefs
+  searchIndexing: boolean
+  analyticsOptOut: boolean
 }) {
   const [newEmail, setNewEmail] = useState(email)
   const [current, setCurrent] = useState('')
@@ -43,7 +49,15 @@ export function SettingsView({
   const [showPw, setShowPw] = useState(false)
   const [prefs, setPrefs] = useState<Prefs>(initialPrefs)
   const [paused, setPaused] = useState(!listed)
+  const [searchIndexing, setSearchIndexing] = useState(initialSearchIndexing)
+  const [analyticsOptOut, setAnalyticsOptOutState] = useState(initialAnalyticsOptOut)
   const [busy, setBusy] = useState(false)
+
+  // Keep this browser's PostHog state in sync with the saved choice (it is the
+  // source of truth across devices; PostHog itself only remembers per-browser).
+  useEffect(() => {
+    setAnalyticsOptOut(initialAnalyticsOptOut)
+  }, [initialAnalyticsOptOut])
 
   async function saveEmail() {
     setBusy(true)
@@ -83,6 +97,28 @@ export function SettingsView({
       toast.error(res.error)
     } else {
       toast.success(value ? 'Your profile is hidden from search' : 'Your profile is visible again')
+    }
+  }
+
+  async function saveSearchIndexing(value: boolean) {
+    setSearchIndexing(value)
+    const res = await updatePrivacySettings({ search_indexing: value })
+    if ('error' in res) {
+      setSearchIndexing(!value)
+      toast.error(res.error)
+    } else {
+      toast.success(value ? 'Search engines can index your profile' : 'Your profile is hidden from search engines')
+    }
+  }
+
+  async function saveAnalyticsOptOut(value: boolean) {
+    setAnalyticsOptOutState(value)
+    setAnalyticsOptOut(value)
+    const res = await updatePrivacySettings({ analytics_opt_out: value })
+    if ('error' in res) {
+      setAnalyticsOptOutState(!value)
+      setAnalyticsOptOut(!value)
+      toast.error(res.error)
     }
   }
 
@@ -214,6 +250,40 @@ export function SettingsView({
           <input type="checkbox" checked={paused} onChange={(e) => savePaused(e.target.checked)} />
           Pause new bookings (hide my profile from search)
         </label>
+      </Section>
+
+      <Section title="Privacy">
+        <div className="flex flex-col gap-3">
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-0.5"
+              checked={searchIndexing}
+              onChange={(e) => saveSearchIndexing(e.target.checked)}
+            />
+            <span>
+              Let search engines index my public profile
+              <span className="block text-muted-foreground">
+                Off adds a &ldquo;no index&rdquo; tag and removes you from the sitemap. You still
+                appear on GradSnap.
+              </span>
+            </span>
+          </label>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-0.5"
+              checked={analyticsOptOut}
+              onChange={(e) => saveAnalyticsOptOut(e.target.checked)}
+            />
+            <span>
+              Don&apos;t use my activity for product analytics
+              <span className="block text-muted-foreground">
+                Stops GradSnap from recording how you use the app on this account.
+              </span>
+            </span>
+          </label>
+        </div>
       </Section>
 
       <Section title="Session">

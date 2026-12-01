@@ -15,13 +15,14 @@ async function photographerUrls(): Promise<MetadataRoute.Sitemap> {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     { auth: { persistSession: false, autoRefreshToken: false } }
   )
-  const { data, error } = await supabase.rpc('public_photographers')
+  // Indexable = listed AND opted in to search indexing (photographer_settings).
+  const { data, error } = await supabase.rpc('public_indexable_photographer_ids')
   if (error) {
     console.error('Sitemap photographers failed:', error)
     return []
   }
-  return (data ?? []).map((p) => ({
-    url: `${SITE_URL}${PUBLIC_PHOTOGRAPHERS_PATH}/${p.id}`,
+  return (data ?? []).map((id) => ({
+    url: `${SITE_URL}${PUBLIC_PHOTOGRAPHERS_PATH}/${id}`,
     changeFrequency: 'weekly',
     priority: 0.7,
   }))

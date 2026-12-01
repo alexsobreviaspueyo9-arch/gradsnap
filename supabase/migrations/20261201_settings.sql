@@ -22,6 +22,11 @@ create policy "Users write their notification prefs" on public.notification_pref
   for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 
 -- Listing RPCs: only show photographers who haven't paused bookings.
+-- Drop first: `create or replace` can't change an existing function's return type.
+drop function if exists public.public_photographers(uuid);
+drop function if exists public.public_open_slots(uuid);
+drop function if exists public.public_photographer_cards();
+
 create or replace function public.public_photographers(p_id uuid default null)
 returns table (
   id uuid, display_name text, bio text, city text, specialty text, specialty_other text,
@@ -57,7 +62,7 @@ $$;
 create or replace function public.public_photographer_cards()
 returns table (
   photographer_id uuid, cover_image_url text, rating_avg numeric, review_count integer,
-  response_hours numeric, min_package_price numeric
+  response_hours numeric, min_package_price numeric, photo_spots text[]
 )
 language sql stable security definer set search_path = '' as $$
   select
@@ -75,8 +80,17 @@ language sql stable security definer set search_path = '' as $$
      join public.availability_slots s on s.id = b.slot_id
      where s.photographer_id = pp.id and b.responded_at is not null
        and b.created_at > now() - interval '90 days'),
-    (select min(pk.price) from public.photographer_packages pk where pk.photographer_id = pp.id)
+    (select min(pk.price) from public.photographer_packages pk where pk.photographer_id = pp.id),
+    pp.photo_spots
   from public.photographer_profiles pp
   where pp.status = 'claimed' and pp.has_signed_contract and coalesce(pp.listed, true)
   limit 200
 $$;
+
+-- Re-grant: the drops above removed EXECUTE; guests (anon) call these to browse.
+revoke all on function public.public_photographers(uuid) from public, anon, authenticated;
+revoke all on function public.public_open_slots(uuid) from public, anon, authenticated;
+revoke all on function public.public_photographer_cards() from public, anon, authenticated;
+grant execute on function public.public_photographers(uuid) to anon, authenticated;
+grant execute on function public.public_open_slots(uuid) to anon, authenticated;
+grant execute on function public.public_photographer_cards() to anon, authenticated;

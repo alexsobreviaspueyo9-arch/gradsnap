@@ -282,6 +282,44 @@ export type Database = {
         }
         Relationships: []
       }
+      photographer_settings: {
+        Row: {
+          photographer_id: string
+          resume_on: string | null
+          min_notice_hours: number
+          booking_window_days: number
+          buffer_minutes: number
+          max_sessions_per_day: number | null
+          search_indexing: boolean
+          show_last_name: boolean
+          analytics_opt_out: boolean
+          updated_at: string
+        }
+        Insert: {
+          photographer_id: string
+          resume_on?: string | null
+          min_notice_hours?: number
+          booking_window_days?: number
+          buffer_minutes?: number
+          max_sessions_per_day?: number | null
+          search_indexing?: boolean
+          show_last_name?: boolean
+          analytics_opt_out?: boolean
+          updated_at?: string
+        }
+        Update: {
+          resume_on?: string | null
+          min_notice_hours?: number
+          booking_window_days?: number
+          buffer_minutes?: number
+          max_sessions_per_day?: number | null
+          search_indexing?: boolean
+          show_last_name?: boolean
+          analytics_opt_out?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           id: string
@@ -840,6 +878,14 @@ export type Database = {
           caption: string | null
           sort_order: number
         }[]
+      }
+      public_photographer_indexable: {
+        Args: { p_id: string }
+        Returns: boolean
+      }
+      public_indexable_photographer_ids: {
+        Args: { [_ in never]: never }
+        Returns: string[]
       }
       accept_photographer_terms: {
         Args: { p_version: string }

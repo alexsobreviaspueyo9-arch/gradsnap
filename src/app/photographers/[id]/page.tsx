@@ -33,6 +33,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { photographer } = profile
   const name = photographer.display_name ?? 'Photographer'
   const where = photographer.city ? ` in ${photographer.city}` : ''
+  // The photographer can opt their public profile out of search indexing.
+  const { data: indexable } = await createClient().then((c) =>
+    c.rpc('public_photographer_indexable', { p_id: id })
+  )
   return {
     title: `${name}, graduation photographer${where} | GradSnap`,
     description: (photographer.bio ?? `Book a graduation session with ${name}${where}.`).slice(
@@ -40,7 +44,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       META_DESCRIPTION_LENGTH
     ),
     alternates: { canonical: `${PUBLIC_PHOTOGRAPHERS_PATH}/${id}` },
-    robots: { index: true, follow: true },
+    robots: { index: indexable !== false, follow: true },
   }
 }
 

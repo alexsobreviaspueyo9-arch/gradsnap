@@ -15,14 +15,21 @@ export default async function SettingsPage() {
 
   const { data: pp } = await supabase
     .from('photographer_profiles')
-    .select('listed')
+    .select('id, listed')
     .eq('user_id', user.id)
     .single()
   const { data: prefs } = await supabase
     .from('notification_prefs')
-    .select('email_new_booking, email_announcements')
+    .select('email_new_booking, email_new_message, email_reminders, email_announcements')
     .eq('user_id', user.id)
     .maybeSingle()
+  const { data: settings } = pp
+    ? await supabase
+        .from('photographer_settings')
+        .select('search_indexing, analytics_opt_out')
+        .eq('photographer_id', pp.id)
+        .maybeSingle()
+    : { data: null }
 
   return (
     <SettingsView
@@ -30,6 +37,8 @@ export default async function SettingsPage() {
       provider={(user.app_metadata?.provider as string) ?? 'email'}
       listed={pp?.listed ?? true}
       prefs={withPrefDefaults(prefs)}
+      searchIndexing={settings?.search_indexing ?? true}
+      analyticsOptOut={settings?.analytics_opt_out ?? false}
     />
   )
 }

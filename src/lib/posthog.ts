@@ -31,4 +31,12 @@ export function trackEvent(
   posthog.capture(name, properties)
 }
 
+// Opt in/out of capturing on this browser. No-op (does not throw) when PostHog
+// never loaded (no key configured).
+export function setAnalyticsOptOut(optOut: boolean): void {
+  if (typeof window === 'undefined' || !posthog.__loaded) return
+  if (optOut) posthog.opt_out_capturing()
+  else posthog.opt_in_capturing()
+}
+
 export { posthog }

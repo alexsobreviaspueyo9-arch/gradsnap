@@ -72,6 +72,30 @@ export async function updateNotificationPrefs(prefs: NotificationPrefs): Promise
   return { ok: true }
 }
 
+type PrivacySettings = {
+  search_indexing?: boolean
+  analytics_opt_out?: boolean
+}
+
+export async function updatePrivacySettings(update: PrivacySettings): Promise<Result> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return { error: 'Not signed in' }
+  const { data: pp } = await supabase
+    .from('photographer_profiles')
+    .select('id')
+    .eq('user_id', user.id)
+    .single()
+  if (!pp) return { error: 'Photographer profile not found' }
+  const { error } = await supabase
+    .from('photographer_settings')
+    .upsert({ photographer_id: pp.id, ...update, updated_at: new Date().toISOString() })
+  if (error) return { error: error.message }
+  return { ok: true }
+}
+
 export async function updateListed(listed: boolean): Promise<Result> {
   const supabase = await createClient()
   const {

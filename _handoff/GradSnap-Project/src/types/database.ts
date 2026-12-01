@@ -1,0 +1,418 @@
+export const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
+export type Weekday = (typeof WEEKDAYS)[number]
+
+export type SocialLink = { label: string; url: string }
+export type WeeklyAvailability = Partial<Record<Weekday, { start: string; end: string }>>
+
+export const PHOTOGRAPHER_SPECIALTIES = [
+  'Natural light',
+  'Editorial',
+  'Drone',
+  'Studio',
+  'Documentary',
+] as const
+
+export const PAYMENT_METHODS = ['stripe', 'cash'] as const
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
+
+// Superseded by payment_method + requires_deposit (2026-10); the column stays
+// in the DB for old rows but the app no longer reads or writes it.
+type DepositPolicy = 'deposit_50' | 'cash_on_session'
+
+export const SIGNUP_SOURCES = ['instagram', 'email', 'web', 'referido'] as const
+export type SignupSrc = (typeof SIGNUP_SOURCES)[number]
+
+export const LEAD_PRIORIDADES = ['A', 'B', 'C'] as const
+export type LeadPrioridad = (typeof LEAD_PRIORIDADES)[number]
+
+export const LEAD_ESTADOS = [
+  'encontrado',
+  'contactado',
+  'respondio',
+  'cuenta_creada',
+  'perfil_completo',
+  'no_contactar',
+] as const
+export type LeadEstado = (typeof LEAD_ESTADOS)[number]
+
+export type PhotographerProfileStatus = 'draft' | 'claimed'
+
+export type Database = {
+  public: {
+    Tables: {
+      profiles: {
+        Row: {
+          id: string
+          role: 'photographer' | 'client'
+          full_name: string | null
+          email: string | null
+          signup_src: SignupSrc | null
+          created_at: string
+        }
+        Insert: {
+          id: string
+          role: 'photographer' | 'client'
+          full_name?: string | null
+          email?: string | null
+          signup_src?: SignupSrc | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          role?: 'photographer' | 'client'
+          full_name?: string | null
+          email?: string | null
+          signup_src?: SignupSrc | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      photographer_profiles: {
+        Row: {
+          id: string
+          user_id: string | null
+          display_name: string | null
+          bio: string | null
+          city: string | null
+          base_price: number | null
+          price_max: number | null
+          session_duration_minutes: number | null
+          specialty: string | null
+          specialty_other: string | null
+          instagram_url: string | null
+          social_links: SocialLink[]
+          weekly_availability: WeeklyAvailability
+          payment_link: string | null
+          payment_terms: string | null
+          deposit_policy: DepositPolicy | null
+          payment_method: PaymentMethod | null
+          requires_deposit: boolean | null
+          has_signed_contract: boolean
+          contract_signed_at: string | null
+          status: PhotographerProfileStatus
+          invite_token: string | null
+          invite_expires_at: string | null
+          lead_id: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id?: string | null
+          display_name?: string | null
+          bio?: string | null
+          city?: string | null
+          base_price?: number | null
+          price_max?: number | null
+          session_duration_minutes?: number | null
+          specialty?: string | null
+          specialty_other?: string | null
+          instagram_url?: string | null
+          social_links?: SocialLink[]
+          weekly_availability?: WeeklyAvailability
+          payment_link?: string | null
+          payment_terms?: string | null
+          deposit_policy?: DepositPolicy | null
+          payment_method?: PaymentMethod | null
+          requires_deposit?: boolean | null
+          has_signed_contract?: boolean
+          contract_signed_at?: string | null
+          status?: PhotographerProfileStatus
+          invite_token?: string | null
+          invite_expires_at?: string | null
+          lead_id?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string | null
+          display_name?: string | null
+          bio?: string | null
+          city?: string | null
+          base_price?: number | null
+          price_max?: number | null
+          session_duration_minutes?: number | null
+          specialty?: string | null
+          specialty_other?: string | null
+          instagram_url?: string | null
+          social_links?: SocialLink[]
+          weekly_availability?: WeeklyAvailability
+          payment_link?: string | null
+          payment_terms?: string | null
+          deposit_policy?: DepositPolicy | null
+          payment_method?: PaymentMethod | null
+          requires_deposit?: boolean | null
+          has_signed_contract?: boolean
+          contract_signed_at?: string | null
+          status?: PhotographerProfileStatus
+          invite_token?: string | null
+          invite_expires_at?: string | null
+          lead_id?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      portfolio_photos: {
+        Row: {
+          id: string
+          photographer_id: string
+          image_url: string
+          caption: string | null
+          sort_order: number
+        }
+        Insert: {
+          id?: string
+          photographer_id: string
+          image_url: string
+          caption?: string | null
+          sort_order?: number
+        }
+        Update: {
+          id?: string
+          photographer_id?: string
+          image_url?: string
+          caption?: string | null
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      availability_slots: {
+        Row: {
+          id: string
+          photographer_id: string
+          date: string
+          start_time: string
+          end_time: string
+          is_booked: boolean
+        }
+        Insert: {
+          id?: string
+          photographer_id: string
+          date: string
+          start_time: string
+          end_time: string
+          is_booked?: boolean
+        }
+        Update: {
+          id?: string
+          photographer_id?: string
+          date?: string
+          start_time?: string
+          end_time?: string
+          is_booked?: boolean
+        }
+        Relationships: []
+      }
+      bookings: {
+        Row: {
+          id: string
+          slot_id: string
+          client_id: string
+          status: 'pending' | 'confirmed' | 'cancelled' | 'completed'
+          created_at: string
+          deposit_amount: number | null
+          deposit_paid_at: string | null
+          stripe_checkout_session_id: string | null
+          stripe_payment_intent_id: string | null
+          balance_amount: number | null
+          balance_paid_at: string | null
+          balance_checkout_session_id: string | null
+          balance_payment_intent_id: string | null
+          deposit_refunded_at: string | null
+          deposit_refund_id: string | null
+          payment_status: 'pending' | 'paid'
+        }
+        Insert: {
+          id?: string
+          slot_id: string
+          client_id: string
+          status?: 'pending' | 'confirmed' | 'cancelled' | 'completed'
+          created_at?: string
+          deposit_amount?: number | null
+          deposit_paid_at?: string | null
+          stripe_checkout_session_id?: string | null
+          stripe_payment_intent_id?: string | null
+          balance_amount?: number | null
+          balance_paid_at?: string | null
+          balance_checkout_session_id?: string | null
+          balance_payment_intent_id?: string | null
+          deposit_refunded_at?: string | null
+          deposit_refund_id?: string | null
+          payment_status?: 'pending' | 'paid'
+        }
+        Update: {
+          id?: string
+          slot_id?: string
+          client_id?: string
+          status?: 'pending' | 'confirmed' | 'cancelled' | 'completed'
+          created_at?: string
+          deposit_amount?: number | null
+          deposit_paid_at?: string | null
+          stripe_checkout_session_id?: string | null
+          stripe_payment_intent_id?: string | null
+          balance_amount?: number | null
+          balance_paid_at?: string | null
+          balance_checkout_session_id?: string | null
+          balance_payment_intent_id?: string | null
+          deposit_refunded_at?: string | null
+          deposit_refund_id?: string | null
+          payment_status?: 'pending' | 'paid'
+        }
+        Relationships: []
+      }
+      leads: {
+        Row: {
+          id: string
+          nombre: string
+          instagram_handle: string | null
+          website: string | null
+          contact_email: string | null
+          zona: string | null
+          fuente: string | null
+          prioridad: LeadPrioridad | null
+          motivo_encaje: string | null
+          estado: LeadEstado
+          borrador_mensaje: string | null
+          notas: string | null
+          created_at: string
+          contacted_at: string | null
+        }
+        Insert: {
+          id?: string
+          nombre: string
+          instagram_handle?: string | null
+          website?: string | null
+          contact_email?: string | null
+          zona?: string | null
+          fuente?: string | null
+          prioridad?: LeadPrioridad | null
+          motivo_encaje?: string | null
+          estado?: LeadEstado
+          borrador_mensaje?: string | null
+          notas?: string | null
+          created_at?: string
+          contacted_at?: string | null
+        }
+        Update: {
+          id?: string
+          nombre?: string
+          instagram_handle?: string | null
+          website?: string | null
+          contact_email?: string | null
+          zona?: string | null
+          fuente?: string | null
+          prioridad?: LeadPrioridad | null
+          motivo_encaje?: string | null
+          estado?: LeadEstado
+          borrador_mensaje?: string | null
+          notas?: string | null
+          created_at?: string
+          contacted_at?: string | null
+        }
+        Relationships: []
+      }
+      booking_messages: {
+        Row: {
+          id: string
+          booking_id: string
+          sender_id: string
+          body: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          booking_id: string
+          sender_id: string
+          body: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          booking_id?: string
+          sender_id?: string
+          body?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      book_slot: {
+        Args: { p_slot_id: string }
+        Returns: {
+          id: string
+          slot_id: string
+          client_id: string
+          status: 'pending' | 'confirmed' | 'cancelled' | 'completed'
+          created_at: string
+        }
+      }
+      finalize_paid_booking: {
+        Args: {
+          p_slot_id: string
+          p_client_id: string
+          p_deposit_amount: number
+          p_balance_amount: number
+          p_stripe_checkout_session_id: string
+          p_stripe_payment_intent_id: string
+        }
+        Returns: {
+          id: string
+          slot_id: string
+          client_id: string
+          status: 'pending' | 'confirmed' | 'cancelled' | 'completed'
+          created_at: string
+        }
+      }
+      finalize_balance_payment: {
+        Args: {
+          p_booking_id: string
+          p_stripe_checkout_session_id: string
+          p_stripe_payment_intent_id: string
+        }
+        Returns: {
+          id: string
+          slot_id: string
+          client_id: string
+          status: 'pending' | 'confirmed' | 'cancelled' | 'completed'
+          created_at: string
+        }
+      }
+      sign_photographer_contract: {
+        Args: { [_ in never]: never }
+        Returns: undefined
+      }
+      get_photographer_invite: {
+        Args: { p_token: string }
+        Returns: { display_name: string | null; state: 'valid' | 'expired' }[]
+      }
+      claim_photographer_invite: {
+        Args: { p_token: string }
+        Returns: undefined
+      }
+      refresh_weekly_slots: {
+        Args: { [_ in never]: never }
+        Returns: undefined
+      }
+    }
+    Enums: {
+      user_role: 'photographer' | 'client'
+      booking_status: 'pending' | 'confirmed' | 'cancelled' | 'completed'
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+export type UserRole = Database['public']['Enums']['user_role']
+export type BookingStatus = Database['public']['Enums']['booking_status']
+export type PaymentStatus = 'pending' | 'paid'
+export type PhotographerProfile = Database['public']['Tables']['photographer_profiles']['Row']
+export type PortfolioPhoto = Database['public']['Tables']['portfolio_photos']['Row']
+export type AvailabilitySlot = Database['public']['Tables']['availability_slots']['Row']
+export type Booking = Database['public']['Tables']['bookings']['Row']
+export type BookingMessage = Database['public']['Tables']['booking_messages']['Row']
+export type Lead = Database['public']['Tables']['leads']['Row']
