@@ -26,7 +26,9 @@ export default async function SettingsPage() {
   const { data: settings } = pp
     ? await supabase
         .from('photographer_settings')
-        .select('search_indexing, analytics_opt_out')
+        .select(
+          'search_indexing, analytics_opt_out, min_notice_hours, booking_window_days, buffer_minutes, max_sessions_per_day'
+        )
         .eq('photographer_id', pp.id)
         .maybeSingle()
     : { data: null }
@@ -39,6 +41,12 @@ export default async function SettingsPage() {
       prefs={withPrefDefaults(prefs)}
       searchIndexing={settings?.search_indexing ?? true}
       analyticsOptOut={settings?.analytics_opt_out ?? false}
+      bookingPrefs={{
+        min_notice_hours: settings?.min_notice_hours ?? 24,
+        booking_window_days: settings?.booking_window_days ?? 90,
+        buffer_minutes: settings?.buffer_minutes ?? 0,
+        max_sessions_per_day: settings?.max_sessions_per_day ?? null,
+      }}
     />
   )
 }

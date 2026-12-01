@@ -96,6 +96,45 @@ export async function updatePrivacySettings(update: PrivacySettings): Promise<Re
   return { ok: true }
 }
 
+const NOTICE_HOURS = [0, 12, 24, 48, 72, 168]
+const WINDOW_DAYS = [30, 60, 90, 180]
+const BUFFER_MINUTES = [0, 15, 30, 60]
+
+export type BookingPreferences = {
+  min_notice_hours: number
+  booking_window_days: number
+  buffer_minutes: number
+  max_sessions_per_day: number | null
+}
+
+export async function updateBookingPreferences(prefs: BookingPreferences): Promise<Result> {
+  if (
+    !NOTICE_HOURS.includes(prefs.min_notice_hours) ||
+    !WINDOW_DAYS.includes(prefs.booking_window_days) ||
+    !BUFFER_MINUTES.includes(prefs.buffer_minutes) ||
+    (prefs.max_sessions_per_day !== null &&
+      (prefs.max_sessions_per_day < 1 || prefs.max_sessions_per_day > 10))
+  ) {
+    return { error: 'Those booking preferences are out of range.' }
+  }
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return { error: 'Not signed in' }
+  const { data: pp } = await supabase
+    .from('photographer_profiles')
+    .select('id')
+    .eq('user_id', user.id)
+    .single()
+  if (!pp) return { error: 'Photographer profile not found' }
+  const { error } = await supabase
+    .from('photographer_settings')
+    .upsert({ photographer_id: pp.id, ...prefs, updated_at: new Date().toISOString() })
+  if (error) return { error: error.message }
+  return { ok: true }
+}
+
 export async function updateListed(listed: boolean): Promise<Result> {
   const supabase = await createClient()
   const {

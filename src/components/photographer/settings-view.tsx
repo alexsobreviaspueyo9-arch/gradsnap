@@ -13,10 +13,33 @@ import {
   updateNotificationPrefs,
   updateListed,
   updatePrivacySettings,
+  updateBookingPreferences,
   requestAccountDeletion,
   signOutEverywhere,
 } from '@/app/photographer/settings/actions'
+import type { BookingPreferences } from '@/app/photographer/settings/actions'
 import type { NotificationPrefs as Prefs } from '@/lib/notification-prefs'
+
+const NOTICE_OPTIONS: { value: number; label: string }[] = [
+  { value: 0, label: 'No minimum' },
+  { value: 12, label: '12 hours' },
+  { value: 24, label: '1 day' },
+  { value: 48, label: '2 days' },
+  { value: 72, label: '3 days' },
+  { value: 168, label: '1 week' },
+]
+const WINDOW_OPTIONS: { value: number; label: string }[] = [
+  { value: 30, label: '1 month' },
+  { value: 60, label: '2 months' },
+  { value: 90, label: '3 months' },
+  { value: 180, label: '6 months' },
+]
+const BUFFER_OPTIONS: { value: number; label: string }[] = [
+  { value: 0, label: 'None' },
+  { value: 15, label: '15 minutes' },
+  { value: 30, label: '30 minutes' },
+  { value: 60, label: '1 hour' },
+]
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -27,6 +50,40 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   )
 }
 
+function PrefSelect({
+  label,
+  hint,
+  value,
+  options,
+  onChange,
+}: {
+  label: string
+  hint: string
+  value: number
+  options: { value: number; label: string }[]
+  onChange: (value: number) => void
+}) {
+  const id = label.replace(/\s+/g, '-').toLowerCase()
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <select
+        id={id}
+        className="h-11 rounded-[var(--radius-control)] border border-border bg-background px-3 text-sm"
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+      <span className="text-sm text-muted-foreground">{hint}</span>
+    </div>
+  )
+}
+
 export function SettingsView({
   email,
   provider,
@@ -34,6 +91,7 @@ export function SettingsView({
   prefs: initialPrefs,
   searchIndexing: initialSearchIndexing,
   analyticsOptOut: initialAnalyticsOptOut,
+  bookingPrefs: initialBookingPrefs,
 }: {
   email: string
   provider: string
@@ -41,6 +99,7 @@ export function SettingsView({
   prefs: Prefs
   searchIndexing: boolean
   analyticsOptOut: boolean
+  bookingPrefs: BookingPreferences
 }) {
   const [newEmail, setNewEmail] = useState(email)
   const [current, setCurrent] = useState('')
@@ -51,6 +110,7 @@ export function SettingsView({
   const [paused, setPaused] = useState(!listed)
   const [searchIndexing, setSearchIndexing] = useState(initialSearchIndexing)
   const [analyticsOptOut, setAnalyticsOptOutState] = useState(initialAnalyticsOptOut)
+  const [bookingPrefs, setBookingPrefs] = useState<BookingPreferences>(initialBookingPrefs)
   const [busy, setBusy] = useState(false)
 
   // Keep this browser's PostHog state in sync with the saved choice (it is the
@@ -119,6 +179,19 @@ export function SettingsView({
       setAnalyticsOptOutState(!value)
       setAnalyticsOptOut(!value)
       toast.error(res.error)
+    }
+  }
+
+  async function saveBookingPrefs(update: Partial<BookingPreferences>) {
+    const nextPrefs = { ...bookingPrefs, ...update }
+    const prev = bookingPrefs
+    setBookingPrefs(nextPrefs)
+    const res = await updateBookingPreferences(nextPrefs)
+    if ('error' in res) {
+      setBookingPrefs(prev)
+      toast.error(res.error)
+    } else {
+      toast.success('Booking preferences saved')
     }
   }
 
@@ -250,6 +323,56 @@ export function SettingsView({
           <input type="checkbox" checked={paused} onChange={(e) => savePaused(e.target.checked)} />
           Pause new bookings (hide my profile from search)
         </label>
+      </Section>
+
+      <Section title="Booking preferences">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <PrefSelect
+            label="Minimum notice"
+            hint="How far ahead a client must book."
+            value={bookingPrefs.min_notice_hours}
+            options={NOTICE_OPTIONS}
+            onChange={(v) => saveBookingPrefs({ min_notice_hours: v })}
+          />
+          <PrefSelect
+            label="Booking window"
+            hint="How far into the future clients can book."
+            value={bookingPrefs.booking_window_days}
+            options={WINDOW_OPTIONS}
+            onChange={(v) => saveBookingPrefs({ booking_window_days: v })}
+          />
+          <PrefSelect
+            label="Buffer between sessions"
+            hint="Gap kept before and after each session."
+            value={bookingPrefs.buffer_minutes}
+            options={BUFFER_OPTIONS}
+            onChange={(v) => saveBookingPrefs({ buffer_minutes: v })}
+          />
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="maxPerDay">Sessions per day</Label>
+            <select
+              id="maxPerDay"
+              className="h-11 rounded-[var(--radius-control)] border border-border bg-background px-3 text-sm"
+              value={bookingPrefs.max_sessions_per_day ?? ''}
+              onChange={(e) =>
+                saveBookingPrefs({
+                  max_sessions_per_day: e.target.value === '' ? null : Number(e.target.value),
+                })
+              }
+            >
+              <option value="">No limit</option>
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+            <span className="text-sm text-muted-foreground">Most sessions you&apos;ll take in one day.</span>
+          </div>
+        </div>
+        <p className="mt-4 text-sm text-muted-foreground">
+          Times use America/New_York. These apply to new bookings only.
+        </p>
       </Section>
 
       <Section title="Privacy">
