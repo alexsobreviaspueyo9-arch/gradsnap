@@ -256,7 +256,15 @@ export type Database = {
           place_address?: string | null
           lat?: number | null
           lng?: number | null
+          held_by?: string | null
+          held_until?: string | null
         }
+        Relationships: []
+      }
+      processed_stripe_events: {
+        Row: { event_id: string; created_at: string }
+        Insert: { event_id: string; created_at?: string }
+        Update: { event_id?: string; created_at?: string }
         Relationships: []
       }
       notification_prefs: {
@@ -646,6 +654,7 @@ export type Database = {
           conversation_id: string
           sender_id: string
           body: string
+          kind?: 'user' | 'auto' | 'system'
           created_at: string
         }
         Insert: {
@@ -654,6 +663,7 @@ export type Database = {
           conversation_id: string
           sender_id: string
           body: string
+          kind?: 'user' | 'auto' | 'system'
           created_at?: string
         }
         Update: {
@@ -892,6 +902,10 @@ export type Database = {
       }
       hold_slot: {
         Args: { p_slot_id: string }
+        Returns: string
+      }
+      book_held_slot: {
+        Args: { p_slot_id: string; p_client_id: string; p_ref_code?: string | null }
         Returns: string
       }
       release_hold: {

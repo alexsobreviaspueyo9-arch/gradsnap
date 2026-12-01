@@ -73,7 +73,7 @@ export function ClientCalendar({
       toast.error(res.error)
       return
     }
-    if (res.checkoutUrl) window.location.href = res.checkoutUrl
+    window.location.href = res.redirectUrl
   }
 
   return (
