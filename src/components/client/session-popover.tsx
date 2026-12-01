@@ -11,13 +11,20 @@ import type { CalendarSlotRow } from '@/lib/client-calendar'
 const TZ = 'America/New_York'
 const usd = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n)
 
-function whenLabel(date: string, start: string, end: string): string {
-  const s = zonedDateTime(date, start.slice(0, 5))
-  const e = zonedDateTime(date, end.slice(0, 5))
-  const day = s.toLocaleDateString('en-US', { timeZone: TZ, weekday: 'long', month: 'long', day: 'numeric' })
-  const t = (d: Date) =>
-    d.toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })
-  return `${day} · ${t(s)} – ${t(e)}`
+function timeOf(t: string): number {
+  const [h, m] = t.split(':').map(Number)
+  return h * 60 + m
+}
+// Labels the clicked occurrence (recurring) or the slot's own date (single).
+function whenLabel(slot: CalendarSlotRow, occurrenceStart: string | null): string {
+  const start = occurrenceStart
+    ? new Date(occurrenceStart)
+    : zonedDateTime(slot.slot_date, slot.start_time.slice(0, 5))
+  const durMin = timeOf(slot.end_time) - timeOf(slot.start_time)
+  const end = new Date(start.getTime() + durMin * 60_000)
+  const day = start.toLocaleDateString('en-US', { timeZone: TZ, weekday: 'long', month: 'long', day: 'numeric' })
+  const t = (d: Date) => d.toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })
+  return `${day} · ${t(start)} – ${t(end)}`
 }
 
 export function SessionPopover({
@@ -26,6 +33,7 @@ export function SessionPopover({
   paymentsEnabled,
   reserving,
   anchor,
+  occurrenceStart,
   onReserve,
   onClose,
 }: {
@@ -34,6 +42,7 @@ export function SessionPopover({
   paymentsEnabled: boolean
   reserving: boolean
   anchor: { x: number; y: number } | null
+  occurrenceStart: string | null
   onReserve: () => void
   onClose: () => void
 }) {
@@ -108,7 +117,7 @@ export function SessionPopover({
           </button>
         </div>
 
-        <p className="mt-3 text-sm font-medium">{whenLabel(slot.slot_date, slot.start_time, slot.end_time)}</p>
+        <p className="mt-3 text-sm font-medium">{whenLabel(slot, occurrenceStart)}</p>
         {slot.place_name ? <p className="text-sm text-muted-foreground">{slot.place_name}</p> : null}
 
         {price != null ? (

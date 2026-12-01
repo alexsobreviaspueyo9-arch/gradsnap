@@ -35,11 +35,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const session = event.data.object as Stripe.Checkout.Session
     const slotId = session.metadata?.slot_id
     const clientId = session.metadata?.client_id
+    const occurrenceStart = session.metadata?.occurrence_start || null
     if (slotId && clientId) {
       const { data: bookingId } = await supabase.rpc('book_held_slot', {
         p_slot_id: slotId,
         p_client_id: clientId,
         p_ref_code: null,
+        p_occurrence_start: occurrenceStart,
       })
       if (bookingId) await runPostBooking(bookingId)
     }

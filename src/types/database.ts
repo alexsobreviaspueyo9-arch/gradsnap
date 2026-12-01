@@ -905,7 +905,12 @@ export type Database = {
         Returns: string
       }
       book_held_slot: {
-        Args: { p_slot_id: string; p_client_id: string; p_ref_code?: string | null }
+        Args: {
+          p_slot_id: string
+          p_client_id: string
+          p_ref_code?: string | null
+          p_occurrence_start?: string | null
+        }
         Returns: string
       }
       release_hold: {
@@ -933,6 +938,10 @@ export type Database = {
           place_name: string | null
           base_price: number | null
           status: string
+          rrule: string | null
+          starts_at: string | null
+          ends_at: string | null
+          exdates: string[] | null
         }[]
       }
       refresh_setup_complete: {
