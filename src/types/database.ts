@@ -220,6 +220,8 @@ export type Database = {
           place_address?: string | null
           lat?: number | null
           lng?: number | null
+          held_by?: string | null
+          held_until?: string | null
         }
         Insert: {
           id?: string
@@ -254,7 +256,15 @@ export type Database = {
           place_address?: string | null
           lat?: number | null
           lng?: number | null
+          held_by?: string | null
+          held_until?: string | null
         }
+        Relationships: []
+      }
+      processed_stripe_events: {
+        Row: { event_id: string; created_at: string }
+        Insert: { event_id: string; created_at?: string }
+        Update: { event_id?: string; created_at?: string }
         Relationships: []
       }
       notification_prefs: {
@@ -644,6 +654,7 @@ export type Database = {
           conversation_id: string
           sender_id: string
           body: string
+          kind?: 'user' | 'auto' | 'system'
           created_at: string
         }
         Insert: {
@@ -652,6 +663,7 @@ export type Database = {
           conversation_id: string
           sender_id: string
           body: string
+          kind?: 'user' | 'auto' | 'system'
           created_at?: string
         }
         Update: {
@@ -887,6 +899,41 @@ export type Database = {
       is_setup_complete: {
         Args: { p_id: string }
         Returns: boolean
+      }
+      hold_slot: {
+        Args: { p_slot_id: string }
+        Returns: string
+      }
+      book_held_slot: {
+        Args: { p_slot_id: string; p_client_id: string; p_ref_code?: string | null }
+        Returns: string
+      }
+      release_hold: {
+        Args: { p_slot_id: string }
+        Returns: undefined
+      }
+      expire_stale_holds: {
+        Args: { [_ in never]: never }
+        Returns: number
+      }
+      client_calendar_slots: {
+        Args: { [_ in never]: never }
+        Returns: {
+          slot_id: string
+          photographer_id: string
+          photographer_name: string | null
+          specialty: string | null
+          bio: string | null
+          avatar_url: string | null
+          instagram_url: string | null
+          tiktok_url: string | null
+          slot_date: string
+          start_time: string
+          end_time: string
+          place_name: string | null
+          base_price: number | null
+          status: string
+        }[]
       }
       refresh_setup_complete: {
         Args: { p_id: string }

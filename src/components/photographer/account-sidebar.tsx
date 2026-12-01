@@ -30,6 +30,8 @@ export function AccountSidebar({
   const nav = variant === 'client' ? CLIENT_NAV : PHOTOGRAPHER_NAV
   const initial = name.trim().charAt(0).toUpperCase() || 'G'
   const showSetup = variant === 'photographer' && setup != null && !setup.complete
+  const settingsHref = variant === 'client' ? '/client/settings' : '/photographer/settings'
+  const roleLabel = variant === 'client' ? 'Graduating student' : 'Your account'
 
   return (
     <aside className="md:w-64 md:shrink-0">
@@ -55,7 +57,7 @@ export function AccountSidebar({
         </div>
 
         <p className="mt-6 px-2 text-xs font-medium uppercase tracking-[0.1em] text-[color:var(--dash-on-dark-2)]">
-          Your account
+          {roleLabel}
         </p>
         <nav
           aria-label="Account"
@@ -92,25 +94,19 @@ export function AccountSidebar({
         </nav>
 
         <div className="mt-3 flex flex-col gap-1 border-t border-white/10 pt-3">
-          {variant === 'photographer' ? (
-            <Link
-              href="/photographer/settings"
-              aria-current={
-                pathname === '/photographer/settings' || pathname.startsWith('/photographer/settings/')
-                  ? 'page'
-                  : undefined
-              }
-              className={cn(
-                'flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dash-orange)]',
-                pathname.startsWith('/photographer/settings')
-                  ? 'bg-[var(--dash-orange)] text-[color:var(--dash-ink)]'
-                  : 'text-white/80 hover:bg-white/10 hover:text-white',
-              )}
-            >
-              <Settings className="size-4 shrink-0" aria-hidden />
-              <span className="whitespace-nowrap">Settings</span>
-            </Link>
-          ) : null}
+          <Link
+            href={settingsHref}
+            aria-current={pathname.startsWith(settingsHref) ? 'page' : undefined}
+            className={cn(
+              'flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dash-orange)]',
+              pathname.startsWith(settingsHref)
+                ? 'bg-[var(--dash-orange)] text-[color:var(--dash-ink)]'
+                : 'text-white/80 hover:bg-white/10 hover:text-white',
+            )}
+          >
+            <Settings className="size-4 shrink-0" aria-hidden />
+            <span className="whitespace-nowrap">Settings</span>
+          </Link>
           <form action={signOut}>
             <button
               type="submit"

@@ -72,7 +72,7 @@ export function LoginForm() {
     } else if (role === 'photographer') {
       router.push('/photographer')
     } else if (role === 'client') {
-      router.push('/dashboard/client')
+      router.push('/client/calendar')
     } else {
       router.push('/onboarding/select-role')
     }

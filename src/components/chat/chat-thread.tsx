@@ -127,6 +127,15 @@ export function ChatThread({
           </p>
         ) : (
           messages.map((message) => {
+            if (message.kind === 'system') {
+              return (
+                <div key={message.id} className="flex justify-center">
+                  <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
+                    {message.body}
+                  </span>
+                </div>
+              )
+            }
             const isOwn = message.sender_id === currentUserId
             return (
               <div
@@ -142,7 +151,7 @@ export function ChatThread({
                   {message.body}
                 </p>
                 <span className="mt-1 px-2 text-xs text-muted-foreground">
-                  {isOwn ? 'You, ' : ''}
+                  {message.kind === 'auto' ? 'Sent automatically · ' : isOwn ? 'You, ' : ''}
                   {formatMessageTime(message.created_at)}
                 </span>
               </div>
