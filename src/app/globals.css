@@ -583,6 +583,31 @@
   content: ' · booked';
 }
 
+/* Client calendar: Google-Calendar-style week grid (scoped so it never touches
+   the photographer calendar). Mono weekday headers, taller hairline rows,
+   44px toolbar buttons, mono hour labels. The orange "today" circle is drawn
+   in the dayHeaderContent render function in client-calendar.tsx. */
+.gs-fc-client .fc .fc-button {
+  min-height: 2.75rem;
+  padding-inline: 0.9rem;
+}
+.gs-fc-client .fc .fc-timegrid-slot {
+  height: 3.5rem;
+}
+.gs-fc-client .fc .fc-timegrid-slot-label-cushion,
+.gs-fc-client .fc .fc-timegrid-axis-cushion {
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted-foreground);
+}
+.gs-fc-client .fc .fc-col-header-cell {
+  padding-block: 0.5rem;
+}
+.gs-fc-client .fc .fc-timegrid-now-indicator-line {
+  border-color: var(--dash-orange);
+}
+
 /* ============================================================================
    PHOTOGRAPHER DASHBOARD THEME (.dash-theme)
    Re-skins /photographer/* (and the shared /account shell) with the landing
