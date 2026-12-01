@@ -19,7 +19,9 @@ function isAuthorized(request: NextRequest): boolean {
 
 type Ctx = { photographerUserId: string | null; clientName: string; sessionEndISO: string }
 
-// Vercel Cron (every 15 min). Auto-approves overdue reviews and reminds
+// Vercel Cron (daily; Hobby plan caps crons at once/day). Timestamps are
+// absolute, so cadence only affects latency, not correctness. Auto-approves
+// overdue reviews and reminds
 // photographers who still owe photos. Idempotent: approvals move off 'submitted',
 // reminders check for an existing reminder notification.
 export async function GET(request: NextRequest): Promise<NextResponse> {
