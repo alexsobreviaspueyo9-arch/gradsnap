@@ -24,6 +24,7 @@ export function ClientCalendar({
   const slotById = useMemo(() => new Map(slots.map((s) => [s.slot_id, s])), [slots])
   const [hidden, setHidden] = useState<Set<string>>(new Set())
   const [selected, setSelected] = useState<CalendarSlotRow | null>(null)
+  const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null)
   const [reserving, setReserving] = useState(false)
 
   const events: EventInput[] = useMemo(
@@ -52,6 +53,7 @@ export function ClientCalendar({
   function onEventClick(arg: EventClickArg) {
     const slot = slotById.get(arg.event.id)
     if (!slot || slot.status !== 'open') return
+    setAnchor({ x: arg.jsEvent.clientX, y: arg.jsEvent.clientY })
     setSelected(slot)
   }
 
@@ -165,6 +167,7 @@ export function ClientCalendar({
           color={colorForPhotographer(selected.photographer_id)}
           paymentsEnabled={paymentsEnabled}
           reserving={reserving}
+          anchor={anchor}
           onReserve={onReserve}
           onClose={() => setSelected(null)}
         />

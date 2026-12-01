@@ -112,7 +112,10 @@ export function MessagesView({
               <ChevronLeft className="size-5" />
             </Link>
             <div className="min-w-0 px-2">
-              <h2 className="truncate font-medium">{selected.counterpartName}</h2>
+              <h2 className="truncate font-bold tracking-[-0.02em]">{selected.counterpartName}</h2>
+              <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
+                {basePath.startsWith('/client') ? 'Photographer' : 'Client'}
+              </p>
             </div>
           </header>
           <ChatThread
