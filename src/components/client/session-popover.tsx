@@ -34,6 +34,7 @@ export function SessionPopover({
   reserving,
   anchor,
   occurrenceStart,
+  readOnly = false,
   onReserve,
   onClose,
 }: {
@@ -43,6 +44,7 @@ export function SessionPopover({
   reserving: boolean
   anchor: { x: number; y: number } | null
   occurrenceStart: string | null
+  readOnly?: boolean
   onReserve: () => void
   onClose: () => void
 }) {
@@ -203,19 +205,27 @@ export function SessionPopover({
           </div>
         ) : null}
 
-        <button
-          type="button"
-          onClick={onReserve}
-          disabled={reserving}
-          className="mt-5 flex h-14 w-full items-center justify-center rounded-[var(--radius-control)] bg-[var(--dash-orange)] text-base font-bold text-[color:var(--dash-ink)] transition-colors hover:bg-[var(--dash-orange-hover)] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dash-orange)]"
-        >
-          {reserving ? 'Reserving…' : 'Reserve session'}
-        </button>
-        <p className="mt-2 text-center text-xs text-muted-foreground">
-          {paymentsEnabled
-            ? "You'll pay securely with Stripe. Your session is held once payment goes through."
-            : 'Payments open soon. Reserving will be available then.'}
-        </p>
+        {readOnly ? (
+          <p className="mt-5 rounded-[var(--radius-control)] bg-[color:var(--dash-accent)]/8 px-4 py-3 text-center text-sm font-medium capitalize">
+            {slot.status}
+          </p>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={onReserve}
+              disabled={reserving}
+              className="mt-5 flex h-14 w-full items-center justify-center rounded-[var(--radius-control)] bg-[var(--dash-orange)] text-base font-bold text-[color:var(--dash-ink)] transition-colors hover:bg-[var(--dash-orange-hover)] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dash-orange)]"
+            >
+              {reserving ? 'Reserving…' : 'Reserve session'}
+            </button>
+            <p className="mt-2 text-center text-xs text-muted-foreground">
+              {paymentsEnabled
+                ? "You'll pay securely with Stripe. Your session is held once payment goes through."
+                : 'Payments open soon. Reserving will be available then.'}
+            </p>
+          </>
+        )}
       </div>
     </div>
     {enlarged ? (

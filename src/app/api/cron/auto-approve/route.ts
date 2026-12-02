@@ -4,6 +4,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { slotDateTime } from '@/lib/date'
 import { releasePayout } from '@/lib/payouts'
 import { shouldAutoApprove, needsReminder } from '@/lib/delivery-maintenance'
+import { runDeliverReminders } from '@/lib/deliver-reminders'
 import { deliveryApprovedNotification, deliveryReminderNotification } from '@/lib/notifications/templates'
 
 export const dynamic = 'force-dynamic'
@@ -128,5 +129,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     }
   }
 
-  return NextResponse.json({ approved, reminded })
+  // B) "Send photos" reminders (structured, with CTA + email). Idempotent.
+  const remindersEmailed = await runDeliverReminders(service)
+
+  return NextResponse.json({ approved, reminded, remindersEmailed })
 }

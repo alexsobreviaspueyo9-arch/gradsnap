@@ -1,7 +1,7 @@
-import { Home, User, Calendar, Images, MessageSquare, Bell, Wallet, type LucideIcon } from 'lucide-react'
+import { Home, User, Calendar, Images, MessageSquare, Bell, Wallet, Users, type LucideIcon } from 'lucide-react'
 
 export type AccountNavItem = {
-  key: 'home' | 'profile' | 'calendar' | 'sessions' | 'messages' | 'notifications' | 'earnings'
+  key: 'home' | 'profile' | 'calendar' | 'sessions' | 'messages' | 'notifications' | 'earnings' | 'recruiting'
   href: string
   label: string
   icon: LucideIcon
@@ -20,6 +20,15 @@ export const PHOTOGRAPHER_NAV: AccountNavItem[] = [
   { key: 'messages', href: '/photographer/messages', label: 'Messages', icon: MessageSquare, badge: 'messages' },
   { key: 'notifications', href: '/photographer/notifications', label: 'Notifications', icon: Bell, badge: 'notifications' },
   { key: 'earnings', href: '/photographer/earnings', label: 'Earnings', icon: Wallet },
+]
+
+// Admin account area (restyled to match the dashboard shell).
+export const ADMIN_NAV: AccountNavItem[] = [
+  { key: 'notifications', href: '/admin/notifications', label: 'Notification sends', icon: Bell },
+  { key: 'calendar', href: '/admin/calendar', label: 'Calendar', icon: Calendar },
+  { key: 'sessions', href: '/admin/sessions', label: 'Sessions booked', icon: Images },
+  { key: 'earnings', href: '/admin/earnings', label: 'Earnings', icon: Wallet },
+  { key: 'recruiting', href: '/admin/leads', label: 'Recruiting', icon: Users },
 ]
 
 // Clients reuse the same shell + components. Their home is the calendar.

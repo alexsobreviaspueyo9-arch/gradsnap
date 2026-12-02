@@ -4,7 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Settings, LogOut } from 'lucide-react'
-import { PHOTOGRAPHER_NAV, CLIENT_NAV } from '@/lib/photographer-nav'
+import { PHOTOGRAPHER_NAV, CLIENT_NAV, ADMIN_NAV } from '@/lib/photographer-nav'
 import { signOut } from '@/lib/actions/auth'
 import { cn } from '@/lib/utils'
 
@@ -23,15 +23,16 @@ export function AccountSidebar({
   name: string
   avatarUrl: string | null
   unread: Unread
-  variant: 'photographer' | 'client'
+  variant: 'photographer' | 'client' | 'admin'
   setup?: { complete: boolean; percent: number } | null
 }) {
   const pathname = usePathname()
-  const nav = variant === 'client' ? CLIENT_NAV : PHOTOGRAPHER_NAV
+  const nav = variant === 'admin' ? ADMIN_NAV : variant === 'client' ? CLIENT_NAV : PHOTOGRAPHER_NAV
   const initial = name.trim().charAt(0).toUpperCase() || 'G'
   const showSetup = variant === 'photographer' && setup != null && !setup.complete
+  const showSettings = variant !== 'admin'
   const settingsHref = variant === 'client' ? '/client/settings' : '/photographer/settings'
-  const roleLabel = variant === 'client' ? 'Graduating student' : 'Your account'
+  const roleLabel = variant === 'admin' ? 'Admin' : variant === 'client' ? 'Graduating student' : 'Your account'
 
   return (
     <aside className="md:w-64 md:shrink-0">
@@ -78,7 +79,7 @@ export function AccountSidebar({
                   'flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dash-orange)]',
                   active
                     ? 'bg-[var(--dash-orange)] text-[color:var(--dash-ink)]'
-                    : 'text-white/80 hover:bg-white/10 hover:text-white',
+                    : 'text-white hover:bg-white/10',
                 )}
               >
                 <Icon className="size-4 shrink-0" aria-hidden />
@@ -94,6 +95,7 @@ export function AccountSidebar({
         </nav>
 
         <div className="mt-3 flex flex-col gap-1 border-t border-white/10 pt-3">
+          {showSettings ? (
           <Link
             href={settingsHref}
             aria-current={pathname.startsWith(settingsHref) ? 'page' : undefined}
@@ -101,12 +103,13 @@ export function AccountSidebar({
               'flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dash-orange)]',
               pathname.startsWith(settingsHref)
                 ? 'bg-[var(--dash-orange)] text-[color:var(--dash-ink)]'
-                : 'text-white/80 hover:bg-white/10 hover:text-white',
+                : 'text-white hover:bg-white/10',
             )}
           >
             <Settings className="size-4 shrink-0" aria-hidden />
             <span className="whitespace-nowrap">Settings</span>
           </Link>
+          ) : null}
           <form action={signOut}>
             <button
               type="submit"

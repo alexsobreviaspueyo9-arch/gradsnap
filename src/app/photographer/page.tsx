@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { after } from 'next/server'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { loadSetupProgress } from '@/lib/photographer-setup-data'
@@ -34,6 +35,9 @@ export default async function PhotographerHome() {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) redirect('/login')
+
+  // Lazy fallback for the delivery-reminder cron (idempotent, non-blocking).
+  after(() => supabase.rpc('send_delivery_reminders'))
 
   const { data: pp } = await supabase
     .from('photographer_profiles')

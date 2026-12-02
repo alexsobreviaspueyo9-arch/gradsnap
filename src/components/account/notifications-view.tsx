@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Bell } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
@@ -96,6 +97,16 @@ export function NotificationsView({ userId, initial }: { userId: string; initial
                   </span>
                   {unread ? <span className="sr-only">Unread</span> : null}
                 </button>
+                {n.action_label && n.action_url ? (
+                  <div className="px-4 pb-4">
+                    <Link
+                      href={n.action_url}
+                      className="inline-flex min-h-11 items-center rounded-[var(--radius-control)] bg-[var(--dash-orange)] px-5 text-sm font-bold text-[color:var(--dash-ink)] hover:bg-[var(--dash-orange-hover)]"
+                    >
+                      {n.action_label}
+                    </Link>
+                  </div>
+                ) : null}
               </li>
             )
           })}
