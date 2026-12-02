@@ -16,6 +16,7 @@ const row = (over: Partial<CalendarSlotRow>): CalendarSlotRow => ({
   place_name: null,
   base_price: 200,
   hourly_price: 100,
+  hourly_rate_cents: 10000,
   status: 'open',
   rrule: null,
   starts_at: null,

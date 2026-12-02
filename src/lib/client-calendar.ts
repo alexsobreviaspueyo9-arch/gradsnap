@@ -30,6 +30,7 @@ export type CalendarSlotRow = {
   place_name: string | null
   base_price: number | null
   hourly_price: number | null
+  hourly_rate_cents: number | null
   status: string
   rrule: string | null
   starts_at: string | null

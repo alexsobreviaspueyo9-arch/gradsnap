@@ -4,11 +4,13 @@
 export const CLIENT_FEE_RATE = 0.06
 export const CLIENT_FEE_MINIMUM = 6
 
-// All-in client price = hourly price × (1 + CLIENT_FEE_PCT). 0 during the free
-// pilot, so the client sees exactly the photographer's hourly price.
-export const CLIENT_FEE_PCT = 0
-export function hourlyAllIn(hourlyPrice: number): number {
-  return Math.round(hourlyPrice * (1 + CLIENT_FEE_PCT) * 100) / 100
+// Pricing is per hour. A booking's session price = hourly rate × its duration
+// in hours; the client then pays the existing 6% client fee (min $6) on top.
+export const MAX_HOURLY_RATE_CENTS = 100000
+
+// Session price in dollars for a booking of `durationHours` at this rate.
+export function sessionPriceFor(hourlyRateCents: number, durationHours: number): number {
+  return Math.round(hourlyRateCents * durationHours) / 100
 }
 // Commission on the session price, by where the client came from.
 export const COMMISSION_RATE = { gradsnap: 0.15, own: 0 } as const

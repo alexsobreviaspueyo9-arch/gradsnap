@@ -5,7 +5,7 @@ import { AccountProfileForm } from '@/components/photographer/account-profile-fo
 import { PortfolioManager } from '@/components/photographer/PortfolioManager'
 
 export const metadata: Metadata = { title: 'Profile — GradSnap' }
-const MAX_SAMPLE_PHOTOS = 6
+const MAX_SAMPLE_PHOTOS = 12
 
 export default async function PhotographerProfilePage() {
   const supabase = await createClient()
@@ -16,7 +16,7 @@ export default async function PhotographerProfilePage() {
 
   const { data: pp } = await supabase
     .from('photographer_profiles')
-    .select('id, display_name, avatar_url, instagram_url, tiktok_url, website_url, hourly_price')
+    .select('id, display_name, avatar_url, instagram_url, tiktok_url, website_url, hourly_rate_cents')
     .eq('user_id', user.id)
     .single()
   if (!pp) redirect('/')
@@ -41,12 +41,12 @@ export default async function PhotographerProfilePage() {
         instagramUrl={pp.instagram_url}
         tiktokUrl={pp.tiktok_url}
         websiteUrl={pp.website_url}
-        hourlyPrice={pp.hourly_price ?? null}
+        hourlyRateCents={pp.hourly_rate_cents ?? null}
       />
       <section className="mt-8 border-t border-border pt-6">
-        <h2 className="mb-1 text-lg font-bold tracking-[-0.02em]">Sample photos</h2>
+        <h2 className="mb-1 text-lg font-bold tracking-[-0.02em]">Portfolio</h2>
         <p className="mb-4 text-sm text-muted-foreground">
-          Up to {MAX_SAMPLE_PHOTOS} photos from past sessions. Clients see these on your profile.
+          3 to {MAX_SAMPLE_PHOTOS} photos from past sessions. Clients see these on your profile.
         </p>
         <PortfolioManager
           photographerId={pp.id}

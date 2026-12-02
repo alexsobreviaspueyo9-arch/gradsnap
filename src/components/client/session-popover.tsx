@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
-import { clientFee, totalPrice, hourlyAllIn } from '@/lib/fees'
+import { clientFee, totalPrice, sessionPriceFor } from '@/lib/fees'
 import { zonedDateTime } from '@/lib/date'
 import type { CalendarSlotRow } from '@/lib/client-calendar'
 
@@ -84,7 +84,10 @@ export function SessionPopover({
     }
   }, [supabase, slot.photographer_id])
 
-  const price = slot.base_price
+  // Session price = hourly rate × this slot's duration (in hours).
+  const durationHours = (timeOf(slot.end_time) - timeOf(slot.start_time)) / 60
+  const price =
+    slot.hourly_rate_cents != null ? sessionPriceFor(slot.hourly_rate_cents, durationHours) : null
   const socials = [
     slot.instagram_url ? { label: 'Instagram', url: slot.instagram_url } : null,
     slot.tiktok_url ? { label: 'TikTok', url: slot.tiktok_url } : null,
@@ -149,9 +152,9 @@ export function SessionPopover({
           )}
           <div className="min-w-0">
             <p className="truncate font-semibold">{slot.photographer_name}</p>
-            {slot.hourly_price != null ? (
+            {slot.hourly_rate_cents != null ? (
               <p className="text-sm font-semibold text-[color:var(--dash-accent)]">
-                {usd(hourlyAllIn(slot.hourly_price))} / hour
+                {usd(slot.hourly_rate_cents / 100)} / hour
               </p>
             ) : null}
             {slot.specialty ? (

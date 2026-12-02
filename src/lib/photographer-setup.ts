@@ -26,6 +26,7 @@ export type SetupInput = {
   hasWeeklyAvailability: boolean
   basePrice: number | null
   packageCount: number
+  hourlyRateCents: number | null
   photoCount: number
   hasPayoutAccount: boolean
 }
@@ -68,9 +69,9 @@ export function getSetupProgress(input: SetupInput, paymentsEnabled: boolean): S
     },
     {
       key: 'pricing',
-      label: 'Set a price or add a package',
+      label: 'Set your price per hour',
       href: PROFILE,
-      done: input.basePrice != null || input.packageCount > 0,
+      done: input.hourlyRateCents != null,
       recommended: false,
       counts: true,
     },

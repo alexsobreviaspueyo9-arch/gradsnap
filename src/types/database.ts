@@ -85,6 +85,7 @@ export type Database = {
           base_price: number | null
           price_max: number | null
           hourly_price?: number | null
+          hourly_rate_cents?: number | null
           session_duration_minutes: number | null
           specialty: string | null
           specialty_other: string | null
@@ -122,6 +123,7 @@ export type Database = {
           base_price?: number | null
           price_max?: number | null
           hourly_price?: number | null
+          hourly_rate_cents?: number | null
           session_duration_minutes?: number | null
           specialty?: string | null
           specialty_other?: string | null
@@ -155,6 +157,7 @@ export type Database = {
           base_price?: number | null
           price_max?: number | null
           hourly_price?: number | null
+          hourly_rate_cents?: number | null
           session_duration_minutes?: number | null
           specialty?: string | null
           specialty_other?: string | null
@@ -871,6 +874,7 @@ export type Database = {
           base_price: number | null
           price_max: number | null
           hourly_price: number | null
+          hourly_rate_cents: number | null
           session_duration_minutes: number | null
           instagram_url: string | null
           social_links: SocialLink[]
@@ -942,6 +946,7 @@ export type Database = {
           place_name: string | null
           base_price: number | null
           hourly_price: number | null
+          hourly_rate_cents: number | null
           status: string
           rrule: string | null
           starts_at: string | null

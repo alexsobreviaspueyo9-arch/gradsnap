@@ -5,7 +5,6 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { cn } from '@/lib/utils'
 import { normalizeHttpUrl } from '@/lib/url'
 import { formatAllInPriceRange, formatPriceRange } from '@/lib/price'
-import { hourlyAllIn } from '@/lib/fees'
 import { paymentSummary, type PaymentSetup } from '@/lib/payment'
 import { BookingWidget, type PackageOption } from '@/components/client/BookingWidget'
 import { FavoriteButton } from '@/components/client/favorite-button'
@@ -49,7 +48,7 @@ export type PublicPhotographer = Pick<
   | 'specialty_other'
   | 'base_price'
   | 'price_max'
-  | 'hourly_price'
+  | 'hourly_rate_cents'
   | 'session_duration_minutes'
   | 'instagram_url'
   | 'social_links'
@@ -144,9 +143,9 @@ export function PhotographerDetailView({
                 <h1 className="text-3xl leading-tight font-medium tracking-[-0.03em] sm:text-4xl">
                   {name}
                 </h1>
-                {photographer.hourly_price != null && (
+                {photographer.hourly_rate_cents != null && (
                   <p className="mt-1 text-lg font-semibold tabular-nums">
-                    ${hourlyAllIn(photographer.hourly_price)} / hour
+                    ${photographer.hourly_rate_cents / 100} / hour
                   </p>
                 )}
                 <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">

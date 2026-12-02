@@ -9,10 +9,35 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { usePreviewMode } from '@/components/preview/preview-mode'
+import { validatePhotoFile } from '@/lib/portfolio'
 import type { PortfolioPhoto } from '@/types/database'
 
 const BUCKET = 'portfolio-photos'
-const MAX_SIZE_BYTES = 5 * 1024 * 1024
+const MAX_WIDTH = 1600
+
+// Resize to max 1600px wide before upload (keeps aspect ratio). Returns the
+// original file if it's already small enough or the browser can't process it.
+async function compressImage(file: File): Promise<Blob> {
+  try {
+    const bitmap = await createImageBitmap(file)
+    if (bitmap.width <= MAX_WIDTH) {
+      bitmap.close?.()
+      return file
+    }
+    const scale = MAX_WIDTH / bitmap.width
+    const canvas = document.createElement('canvas')
+    canvas.width = MAX_WIDTH
+    canvas.height = Math.round(bitmap.height * scale)
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return file
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    bitmap.close?.()
+    const type = file.type === 'image/png' ? 'image/png' : file.type === 'image/webp' ? 'image/webp' : 'image/jpeg'
+    return await new Promise<Blob>((resolve) => canvas.toBlob((b) => resolve(b ?? file), type, 0.85))
+  } catch {
+    return file
+  }
+}
 const MIN_PHOTOS = 3
 const MAX_PHOTOS_DEFAULT = 20
 
@@ -56,12 +81,9 @@ export function PortfolioManager({
         skippedForSpace = true
         break
       }
-      if (!file.type.startsWith('image/')) {
-        setError((prev) => prev ?? `${file.name} isn't an image and was skipped.`)
-        continue
-      }
-      if (file.size > MAX_SIZE_BYTES) {
-        setError((prev) => prev ?? `${file.name} is larger than 5 MB and was skipped.`)
+      const invalid = validatePhotoFile(file)
+      if (invalid) {
+        setError((prev) => prev ?? `${file.name}: ${invalid}`)
         continue
       }
       accepted.push({ file, previewUrl: URL.createObjectURL(file) })
@@ -112,9 +134,10 @@ export function PortfolioManager({
         : file.type.split('/').pop()
       const path = `${user.id}/${crypto.randomUUID()}.${ext}`
 
+      const blob = await compressImage(file)
       const { error: uploadError } = await supabase.storage
         .from(BUCKET)
-        .upload(path, file, { upsert: false })
+        .upload(path, blob, { upsert: false, contentType: blob.type || file.type })
 
       if (uploadError) {
         setError(uploadError.message)

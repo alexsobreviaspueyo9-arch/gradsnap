@@ -15,7 +15,7 @@ const NAV_LINKS = [
 ]
 
 const linkClass =
-  'inline-flex min-h-11 items-center text-base font-bold text-[color:var(--ed-ink)] transition-colors duration-500 hover:text-[color:var(--ed-maroon-700)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ed-orange)]'
+  'inline-flex min-h-11 items-center text-base font-bold text-[color:var(--ed-ink)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ed-orange)]'
 
 export function EditorialHeader() {
   const [open, setOpen] = useState(false)
@@ -42,7 +42,7 @@ export function EditorialHeader() {
         <div className="flex items-center gap-1 sm:gap-3">
           <Link
             href="/login"
-            className="hidden min-h-11 items-center px-3 text-base font-bold text-[color:var(--ed-ink)] transition-colors duration-500 hover:text-[color:var(--ed-maroon-700)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ed-orange)] sm:inline-flex"
+            className="inline-flex min-h-11 items-center px-2 text-base font-bold text-[color:var(--ed-ink)] transition-colors duration-500 hover:text-[color:var(--ed-maroon-700)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ed-orange)] sm:px-3"
           >
             Log in
           </Link>
@@ -76,9 +76,6 @@ export function EditorialHeader() {
               {l.label}
             </Link>
           ))}
-          <Link href="/login" className={linkClass} onClick={() => setOpen(false)}>
-            Log in
-          </Link>
         </nav>
       ) : null}
     </header>

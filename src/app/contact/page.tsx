@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
-import { Mail } from 'lucide-react'
-import { CONTACT_EMAIL, CONTACT_PATH } from '@/lib/site'
-import { PublicShell } from '@/components/brand/public-shell'
-import { PageHeader } from '@/components/dashboard/page-header'
+import Link from 'next/link'
+import { CONTACT_PATH } from '@/lib/site'
+import { SITE_CONTACT, SITE_FOUNDER_PHOTO, SITE_SOCIALS } from '@/config/site'
+import { EditorialHeader } from '@/components/landing/editorial/editorial-header'
+import { SiteFooter } from '@/components/brand/site-footer'
 
 export const metadata: Metadata = {
   title: 'Contact | GradSnap',
@@ -11,80 +12,90 @@ export const metadata: Metadata = {
   alternates: { canonical: CONTACT_PATH },
 }
 
-// TODO(owner): fill these in. Leave a field empty ('') to hide that section.
-const CONTACT = {
-  foundersImage: '', // e.g. '/founders.jpg' — placeholder box shown until set
-  email: CONTACT_EMAIL, // or '' to hide
-  instagram: '', // full URL, e.g. 'https://instagram.com/gradsnap'
-  tiktok: '', // full URL, e.g. 'https://tiktok.com/@gradsnap'
-}
-
-const socials = [
-  CONTACT.instagram ? { label: 'Instagram', href: CONTACT.instagram } : null,
-  CONTACT.tiktok ? { label: 'TikTok', href: CONTACT.tiktok } : null,
-].filter((s): s is { label: string; href: string } => s !== null)
-
-const CARD = 'rounded-2xl border border-border bg-card p-6 sm:p-8'
+const rows = [
+  { label: 'Email', value: SITE_CONTACT.email, href: SITE_CONTACT.email ? `mailto:${SITE_CONTACT.email}` : null },
+  { label: 'Instagram', value: SITE_SOCIALS.instagram, href: SITE_SOCIALS.instagram || null },
+  { label: 'TikTok', value: SITE_SOCIALS.tiktok, href: SITE_SOCIALS.tiktok || null },
+]
 
 export default function ContactPage() {
   return (
-    <PublicShell>
-      <PageHeader title="Contact" description="Meet the team behind GradSnap and get in touch." />
-      <div className="max-w-2xl space-y-4">
-        <section className={CARD}>
-          {CONTACT.foundersImage ? (
+    <div className="gs-editorial flex min-h-[100dvh] flex-col bg-[var(--ed-paper)]">
+      <EditorialHeader />
+      <main id="main" className="flex-1 px-4 pb-16 pt-24 sm:px-6">
+        <div className="mx-auto grid max-w-5xl gap-10 md:grid-cols-2 md:items-start">
+          {SITE_FOUNDER_PHOTO ? (
             <Image
-              src={CONTACT.foundersImage}
-              alt="Toni & Alex"
-              width={640}
-              height={400}
-              className="mb-4 w-full rounded-xl object-cover"
+              src={SITE_FOUNDER_PHOTO}
+              alt="Toni and Alex, the GradSnap founders"
+              width={720}
+              height={720}
+              className="w-full rounded-3xl object-cover"
             />
           ) : (
-            <div className="mb-4 flex aspect-[16/10] w-full items-center justify-center rounded-xl border border-dashed border-border bg-muted text-sm font-medium text-muted-foreground">
-              Toni &amp; Alex
+            <div
+              className="flex aspect-square w-full items-center justify-center rounded-3xl"
+              style={{ backgroundColor: 'color-mix(in srgb, var(--ed-maroon-900) 8%, transparent)' }}
+            >
+              <span className="ed-meta text-[color:var(--ed-ink-2)]">Photo coming soon</span>
             </div>
           )}
-          <h2 className="text-xl font-bold tracking-[-0.02em]">Our mission</h2>
-          <p className="mt-2 text-muted-foreground">
-            Graduation is a once-in-a-lifetime milestone, and every student deserves great photos of
-            it. We built GradSnap to make booking a talented local photographer at Virginia Tech
-            easy and affordable, so no one looks back and wishes they had captured the moment.
-          </p>
-        </section>
 
-        {CONTACT.email ? (
-          <section className={CARD}>
-            <h2 className="text-xl font-bold tracking-[-0.02em]">Email</h2>
-            <a
-              href={`mailto:${CONTACT.email}`}
-              className="mt-2 inline-flex min-h-11 items-center gap-2 text-base font-semibold underline underline-offset-4"
+          <div>
+            <h1
+              className="ed-display text-[color:var(--ed-ink)]"
+              style={{ fontSize: 'clamp(2.5rem, 6vw, 4rem)' }}
             >
-              <Mail className="size-5" strokeWidth={1.75} aria-hidden />
-              {CONTACT.email}
-            </a>
-          </section>
-        ) : null}
+              Make graduation a moment
+            </h1>
+            <p className="mt-4 text-lg text-[color:var(--ed-ink-2)]">
+              GradSnap exists to make graduation feel as big as it is by connecting graduating
+              students with local photographers who shoot at the places that matter on campus.
+              Booking is simple, the photographers are local, and the photos are yours to keep.
+            </p>
 
-        {socials.length > 0 ? (
-          <section className={CARD}>
-            <h2 className="text-xl font-bold tracking-[-0.02em]">Follow us</h2>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {socials.map((s) => (
-                <a
-                  key={s.label}
-                  href={s.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-semibold hover:bg-secondary"
+            <div className="mt-8">
+              {rows.map((r) => (
+                <div
+                  key={r.label}
+                  className="flex items-center justify-between gap-4 border-t border-[var(--ed-line)] py-3"
                 >
-                  {s.label}
-                </a>
+                  <span className="ed-meta text-[color:var(--ed-ink-2)]">{r.label}</span>
+                  {r.href ? (
+                    <a
+                      href={r.href}
+                      {...(r.label === 'Email' ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
+                      className="font-bold text-[color:var(--ed-ink)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ed-orange)]"
+                    >
+                      {r.value}
+                    </a>
+                  ) : (
+                    <span className="text-[color:var(--ed-ink-2)]">Coming soon</span>
+                  )}
+                </div>
               ))}
             </div>
-          </section>
-        ) : null}
-      </div>
-    </PublicShell>
+
+            <div className="mt-8 flex flex-wrap gap-3">
+              {SITE_CONTACT.email ? (
+                <a
+                  href={`mailto:${SITE_CONTACT.email}`}
+                  className="inline-flex min-h-11 items-center rounded-full bg-[var(--ed-orange)] px-5 text-base font-bold text-[color:var(--ed-ink)] hover:bg-[var(--ed-orange-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ed-ink)]"
+                >
+                  Email us
+                </a>
+              ) : null}
+              <Link
+                href="/"
+                className="inline-flex min-h-11 items-center rounded-full bg-[var(--ed-maroon-900)] px-5 text-base font-bold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ed-orange)]"
+              >
+                Back to home
+              </Link>
+            </div>
+          </div>
+        </div>
+      </main>
+      <SiteFooter />
+    </div>
   )
 }

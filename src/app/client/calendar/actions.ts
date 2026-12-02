@@ -5,6 +5,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { paymentMode } from '@/lib/booking-flow'
 import { runPostBooking } from '@/lib/post-booking'
 import { createBookingCheckout } from '@/lib/stripe-checkout'
+import { sessionPriceFor } from '@/lib/fees'
 import { SITE_URL } from '@/lib/site'
 
 type ReserveResult = { error: string } | { ok: true; redirectUrl: string }
@@ -53,21 +54,27 @@ export async function reserveSession(
   // mode === 'checkout': real Stripe.
   const { data: slot } = await supabase
     .from('availability_slots')
-    .select('photographer_id')
+    .select('photographer_id, start_time, end_time')
     .eq('id', slotId)
     .single()
   if (!slot) return { error: 'This slot no longer exists.' }
   const { data: pp } = await supabase
     .from('photographer_profiles')
-    .select('display_name, base_price')
+    .select('display_name, base_price, hourly_rate_cents')
     .eq('id', slot.photographer_id)
     .single()
+  const durationHours =
+    (Number(slot.end_time.slice(0, 2)) * 60 + Number(slot.end_time.slice(3, 5)) -
+      Number(slot.start_time.slice(0, 2)) * 60 - Number(slot.start_time.slice(3, 5))) / 60
+  const sessionPrice = pp?.hourly_rate_cents != null
+    ? sessionPriceFor(pp.hourly_rate_cents, durationHours)
+    : pp?.base_price ?? 0
   const url = await createBookingCheckout({
     slotId,
     clientId: user.id,
     photographerId: slot.photographer_id,
     occurrenceStart,
-    sessionPrice: pp?.base_price ?? 0,
+    sessionPrice,
     photographerName: pp?.display_name ?? 'Photographer',
     successUrl: `${SITE_URL}/client/calendar?booked=${slotId}`,
     cancelUrl: `${SITE_URL}/client/calendar`,
