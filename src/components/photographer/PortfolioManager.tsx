@@ -14,7 +14,7 @@ import type { PortfolioPhoto } from '@/types/database'
 const BUCKET = 'portfolio-photos'
 const MAX_SIZE_BYTES = 5 * 1024 * 1024
 const MIN_PHOTOS = 3
-const MAX_PHOTOS = 20
+const MAX_PHOTOS_DEFAULT = 20
 
 type PendingFile = {
   file: File
@@ -24,9 +24,11 @@ type PendingFile = {
 export function PortfolioManager({
   photographerId,
   initialPhotos,
+  maxPhotos = MAX_PHOTOS_DEFAULT,
 }: {
   photographerId: string
   initialPhotos: PortfolioPhoto[]
+  maxPhotos?: number
 }) {
   const supabase = createClient()
   const isPreview = usePreviewMode()
@@ -37,7 +39,7 @@ export function PortfolioManager({
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const remainingSlots = MAX_PHOTOS - photos.length - pending.length
+  const remainingSlots = maxPhotos - photos.length - pending.length
 
   function handleFilesSelected(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? [])
@@ -50,7 +52,7 @@ export function PortfolioManager({
     let skippedForSpace = false
 
     for (const file of files) {
-      if (photos.length + pending.length + accepted.length >= MAX_PHOTOS) {
+      if (photos.length + pending.length + accepted.length >= maxPhotos) {
         skippedForSpace = true
         break
       }
@@ -66,7 +68,7 @@ export function PortfolioManager({
     }
 
     if (skippedForSpace) {
-      setError(`You can have up to ${MAX_PHOTOS} photos, some files were skipped.`)
+      setError(`You can have up to ${maxPhotos} photos, some files were skipped.`)
     }
 
     setPending((prev) => [...prev, ...accepted])
@@ -251,7 +253,7 @@ export function PortfolioManager({
           </span>
           <div>
             <p className="text-xl font-medium">
-              {total} of {MAX_PHOTOS} photos
+              {total} of {maxPhotos} photos
             </p>
             <p className="text-sm text-muted-foreground">
               {total < MIN_PHOTOS
@@ -268,7 +270,7 @@ export function PortfolioManager({
           onClick={() => fileInputRef.current?.click()}
         >
           {remainingSlots <= 0
-            ? `Limit reached (${MAX_PHOTOS})`
+            ? `Limit reached (${maxPhotos})`
             : 'Choose photos'}
         </Button>
       </div>

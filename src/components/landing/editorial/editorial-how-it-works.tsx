@@ -86,7 +86,7 @@ function RowInner({ row }: { row: Row }) {
 
 export function EditorialHowItWorks() {
   return (
-    <section className="bg-[var(--ed-maroon-900)] py-20 sm:py-28">
+    <section id="how-it-works" className="scroll-mt-20 bg-[var(--ed-maroon-900)] py-20 sm:py-28">
       <div className="mx-auto max-w-7xl">
         <h2
           className="ed-display px-4 text-[color:var(--ed-on-dark)] sm:px-6"

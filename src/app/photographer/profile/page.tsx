@@ -2,8 +2,10 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { AccountProfileForm } from '@/components/photographer/account-profile-form'
+import { PortfolioManager } from '@/components/photographer/PortfolioManager'
 
 export const metadata: Metadata = { title: 'Profile — GradSnap' }
+const MAX_SAMPLE_PHOTOS = 6
 
 export default async function PhotographerProfilePage() {
   const supabase = await createClient()
@@ -14,27 +16,44 @@ export default async function PhotographerProfilePage() {
 
   const { data: pp } = await supabase
     .from('photographer_profiles')
-    .select('id, display_name, avatar_url, instagram_url, tiktok_url, website_url')
+    .select('id, display_name, avatar_url, instagram_url, tiktok_url, website_url, hourly_price')
     .eq('user_id', user.id)
     .single()
   if (!pp) redirect('/')
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('full_name')
-    .eq('id', user.id)
-    .single()
+  const [{ data: profile }, { data: photos }] = await Promise.all([
+    supabase.from('profiles').select('full_name').eq('id', user.id).single(),
+    supabase
+      .from('portfolio_photos')
+      .select('*')
+      .eq('photographer_id', pp.id)
+      .order('sort_order', { ascending: true }),
+  ])
 
   return (
-    <AccountProfileForm
-      userId={user.id}
-      email={user.email ?? ''}
-      fullName={profile?.full_name ?? ''}
-      displayName={pp.display_name ?? ''}
-      avatarUrl={pp.avatar_url}
-      instagramUrl={pp.instagram_url}
-      tiktokUrl={pp.tiktok_url}
-      websiteUrl={pp.website_url}
-    />
+    <>
+      <AccountProfileForm
+        userId={user.id}
+        email={user.email ?? ''}
+        fullName={profile?.full_name ?? ''}
+        displayName={pp.display_name ?? ''}
+        avatarUrl={pp.avatar_url}
+        instagramUrl={pp.instagram_url}
+        tiktokUrl={pp.tiktok_url}
+        websiteUrl={pp.website_url}
+        hourlyPrice={pp.hourly_price ?? null}
+      />
+      <section className="mt-8 border-t border-border pt-6">
+        <h2 className="mb-1 text-lg font-bold tracking-[-0.02em]">Sample photos</h2>
+        <p className="mb-4 text-sm text-muted-foreground">
+          Up to {MAX_SAMPLE_PHOTOS} photos from past sessions. Clients see these on your profile.
+        </p>
+        <PortfolioManager
+          photographerId={pp.id}
+          initialPhotos={photos ?? []}
+          maxPhotos={MAX_SAMPLE_PHOTOS}
+        />
+      </section>
+    </>
   )
 }

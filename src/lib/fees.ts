@@ -3,6 +3,13 @@
 
 export const CLIENT_FEE_RATE = 0.06
 export const CLIENT_FEE_MINIMUM = 6
+
+// All-in client price = hourly price × (1 + CLIENT_FEE_PCT). 0 during the free
+// pilot, so the client sees exactly the photographer's hourly price.
+export const CLIENT_FEE_PCT = 0
+export function hourlyAllIn(hourlyPrice: number): number {
+  return Math.round(hourlyPrice * (1 + CLIENT_FEE_PCT) * 100) / 100
+}
 // Commission on the session price, by where the client came from.
 export const COMMISSION_RATE = { gradsnap: 0.15, own: 0 } as const
 export type ClientSource = keyof typeof COMMISSION_RATE

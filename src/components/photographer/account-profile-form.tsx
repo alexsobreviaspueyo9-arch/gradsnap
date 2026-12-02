@@ -31,6 +31,7 @@ type Props = {
   instagramUrl: string | null
   tiktokUrl: string | null
   websiteUrl: string | null
+  hourlyPrice: number | null
 }
 
 function splitName(full: string, display: string): { first: string; last: string } {
@@ -50,6 +51,7 @@ export function AccountProfileForm(props: Props) {
   const [instagram, setInstagram] = useState(props.instagramUrl ?? '')
   const [tiktok, setTiktok] = useState(props.tiktokUrl ?? '')
   const [website, setWebsite] = useState(props.websiteUrl ?? '')
+  const [hourlyPrice, setHourlyPrice] = useState(props.hourlyPrice != null ? String(props.hourlyPrice) : '')
   const [avatarUrl, setAvatarUrl] = useState<string | null>(props.avatarUrl)
   const [uploading, setUploading] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -87,6 +89,7 @@ export function AccountProfileForm(props: Props) {
     setInstagram(props.instagramUrl ?? '')
     setTiktok(props.tiktokUrl ?? '')
     setWebsite(props.websiteUrl ?? '')
+    setHourlyPrice(props.hourlyPrice != null ? String(props.hourlyPrice) : '')
     setAvatarUrl(props.avatarUrl)
   }
 
@@ -94,6 +97,10 @@ export function AccountProfileForm(props: Props) {
     const parsed = schema.safeParse({ firstName, lastName, instagram, tiktok, website })
     if (!parsed.success) {
       toast.error(parsed.error.issues[0]?.message ?? 'Please check the form.')
+      return
+    }
+    if (hourlyPrice.trim() !== '' && (!Number.isFinite(Number(hourlyPrice)) || Number(hourlyPrice) < 0)) {
+      toast.error('Enter a valid hourly price.')
       return
     }
     const displayName = `${parsed.data.firstName} ${parsed.data.lastName}`.trim()
@@ -106,6 +113,7 @@ export function AccountProfileForm(props: Props) {
         instagram_url: socialUrl(INSTAGRAM_BASE, parsed.data.instagram),
         tiktok_url: socialUrl(TIKTOK_BASE, parsed.data.tiktok),
         website_url: normalizeHttpUrl(parsed.data.website),
+        hourly_price: hourlyPrice.trim() === '' ? null : Number(hourlyPrice),
       })
       .eq('user_id', props.userId)
     const { error: profileError } = await supabase
@@ -212,6 +220,27 @@ export function AccountProfileForm(props: Props) {
             onChange={(e) => setWebsite(e.target.value)}
           />
         </div>
+      </div>
+
+      {/* Price per hour */}
+      <div className="flex flex-col gap-1.5 border-t border-border py-6">
+        <Label htmlFor="hourly-price">Price per hour (USD)</Label>
+        <div className="flex items-center gap-2">
+          <span className="text-muted-foreground">$</span>
+          <Input
+            id="hourly-price"
+            type="number"
+            min="0"
+            step="1"
+            inputMode="decimal"
+            placeholder="150"
+            value={hourlyPrice}
+            onChange={(e) => setHourlyPrice(e.target.value)}
+            className="max-w-[12rem]"
+          />
+          <span className="text-muted-foreground">/ hour</span>
+        </div>
+        <p className="text-sm text-muted-foreground">Required to publish your profile.</p>
       </div>
 
       {/* Email (read-only) */}
