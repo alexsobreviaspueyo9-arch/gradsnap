@@ -16,12 +16,12 @@ do $$ begin
   end if;
 end $$;
 
--- Backfill from any existing price (hourly_price dollars, else base_price).
+-- Backfill from any existing base price.
 update public.photographer_profiles
-  set hourly_rate_cents = round(coalesce(hourly_price, base_price) * 100)
+  set hourly_rate_cents = round(base_price * 100)
   where hourly_rate_cents is null
-    and coalesce(hourly_price, base_price) is not null
-    and round(coalesce(hourly_price, base_price) * 100) between 1 and 100000;
+    and base_price is not null
+    and round(base_price * 100) between 1 and 100000;
 
 -- Server-side portfolio validation: only images, max 5 MB.
 update storage.buckets
@@ -67,12 +67,12 @@ drop function if exists public.public_photographers(uuid);
 create function public.public_photographers(p_id uuid default null)
 returns table (
   id uuid, display_name text, bio text, city text, specialty text, specialty_other text,
-  base_price numeric, price_max numeric, hourly_price numeric, hourly_rate_cents integer,
+  base_price numeric, price_max numeric, hourly_rate_cents integer,
   session_duration_minutes integer, instagram_url text, social_links jsonb, weekly_availability jsonb
 )
 language sql stable security definer set search_path = '' as $$
   select pp.id, pp.display_name, pp.bio, pp.city, pp.specialty, pp.specialty_other,
-         pp.base_price, pp.price_max, pp.hourly_price, pp.hourly_rate_cents,
+         pp.base_price, pp.price_max, pp.hourly_rate_cents,
          pp.session_duration_minutes, pp.instagram_url, pp.social_links, pp.weekly_availability
   from public.photographer_profiles pp
   where pp.status = 'claimed' and pp.has_signed_contract and coalesce(pp.listed, true)
@@ -91,13 +91,13 @@ returns table (
   slot_id uuid, photographer_id uuid, photographer_name text, specialty text, bio text,
   avatar_url text, instagram_url text, tiktok_url text,
   slot_date date, start_time time, end_time time, place_name text,
-  base_price numeric, hourly_price numeric, hourly_rate_cents integer, status text,
+  base_price numeric, hourly_rate_cents integer, status text,
   rrule text, starts_at timestamptz, ends_at timestamptz, exdates text[]
 )
 language sql stable security definer set search_path = '' as $$
   select s.id, pp.id, pp.display_name, pp.specialty, pp.bio, pp.avatar_url,
          pp.instagram_url, pp.tiktok_url,
-         s.date, s.start_time, s.end_time, s.place_name, pp.base_price, pp.hourly_price, pp.hourly_rate_cents,
+         s.date, s.start_time, s.end_time, s.place_name, pp.base_price, pp.hourly_rate_cents,
          case
            when s.is_booked then 'booked'
            when s.held_until is not null and s.held_until > now() then 'held'
