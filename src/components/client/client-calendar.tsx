@@ -27,9 +27,11 @@ function durationString(startIso: string, endIso: string): string {
 export function ClientCalendar({
   slots: initialSlots,
   paymentsEnabled,
+  readOnly = false,
 }: {
   slots: CalendarSlotRow[]
   paymentsEnabled: boolean
+  readOnly?: boolean
 }) {
   const [slots, setSlots] = useState(initialSlots)
 
@@ -113,7 +115,8 @@ export function ClientCalendar({
 
   function onEventClick(arg: EventClickArg) {
     const slot = slotById.get(arg.event.id)
-    if (!slot || slot.status !== 'open') return
+    if (!slot) return
+    if (!readOnly && slot.status !== 'open') return
     setAnchor({ x: arg.jsEvent.clientX, y: arg.jsEvent.clientY })
     // For recurring slots this is the clicked occurrence; for single slots it is
     // the slot's own start.
@@ -233,6 +236,7 @@ export function ClientCalendar({
           reserving={reserving}
           anchor={anchor}
           occurrenceStart={occurrence}
+          readOnly={readOnly}
           onReserve={onReserve}
           onClose={() => setSelected(null)}
         />

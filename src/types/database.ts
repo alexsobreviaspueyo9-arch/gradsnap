@@ -270,6 +270,36 @@ export type Database = {
         Update: { event_id?: string; created_at?: string }
         Relationships: []
       }
+      admin_broadcasts: {
+        Row: {
+          id: string
+          title: string
+          body: string
+          link: string | null
+          audience: 'photographers' | 'clients' | 'everyone'
+          recipient_count: number
+          created_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id: string
+          title: string
+          body: string
+          link?: string | null
+          audience: 'photographers' | 'clients' | 'everyone'
+          recipient_count?: number
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: { [_ in never]: never }
+        Relationships: []
+      }
+      delivery_reminders: {
+        Row: { booking_id: string; stage: 'first' | 'followup'; emailed_at: string | null; created_at: string }
+        Insert: { booking_id: string; stage: 'first' | 'followup'; emailed_at?: string | null; created_at?: string }
+        Update: { emailed_at?: string | null }
+        Relationships: []
+      }
       notification_prefs: {
         Row: {
           user_id: string
@@ -342,6 +372,8 @@ export type Database = {
           title: string
           body: string
           link: string | null
+          action_label: string | null
+          action_url: string | null
           source: 'system' | 'admin'
           created_by: string | null
           created_at: string
@@ -354,6 +386,8 @@ export type Database = {
           title: string
           body: string
           link?: string | null
+          action_label?: string | null
+          action_url?: string | null
           source?: 'system' | 'admin'
           created_by?: string | null
           created_at?: string
@@ -903,6 +937,25 @@ export type Database = {
       is_setup_complete: {
         Args: { p_id: string }
         Returns: boolean
+      }
+      admin_audience_count: {
+        Args: { p_audience: string }
+        Returns: number
+      }
+      send_admin_broadcast: {
+        Args: {
+          p_broadcast_id: string
+          p_title: string
+          p_body: string
+          p_link: string | null
+          p_audience: string
+          p_admin_id: string
+        }
+        Returns: number
+      }
+      send_delivery_reminders: {
+        Args: { [_ in never]: never }
+        Returns: number
       }
       hold_slot: {
         Args: { p_slot_id: string }
