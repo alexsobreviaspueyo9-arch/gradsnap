@@ -1,3 +1,5 @@
+import type { LeadSignals } from '@/lib/recruiting/scoring'
+
 export const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
 export type Weekday = (typeof WEEKDAYS)[number]
 
@@ -587,6 +589,11 @@ export type Database = {
           phone: string | null
           sources: LeadSource[]
           referred_by: string | null
+          signals: LeadSignals
+          score: number | null
+          score_reason: string | null
+          score_version: number | null
+          skip: boolean
           created_at: string
           contacted_at: string | null
         }
@@ -606,6 +613,11 @@ export type Database = {
           phone?: string | null
           sources?: LeadSource[]
           referred_by?: string | null
+          signals?: LeadSignals
+          score?: number | null
+          score_reason?: string | null
+          score_version?: number | null
+          skip?: boolean
           created_at?: string
           contacted_at?: string | null
         }
@@ -625,6 +637,11 @@ export type Database = {
           phone?: string | null
           sources?: LeadSource[]
           referred_by?: string | null
+          signals?: LeadSignals
+          score?: number | null
+          score_reason?: string | null
+          score_version?: number | null
+          skip?: boolean
           created_at?: string
           contacted_at?: string | null
         }

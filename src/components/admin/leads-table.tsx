@@ -3,8 +3,9 @@
 import { useState, useTransition } from 'react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { cn } from '@/lib/utils'
 import { normalizeHttpUrl } from '@/lib/url'
-import { addReferrals, createDraftProfile, setLeadEstado } from '@/app/admin/leads/actions'
+import { addReferrals, createDraftProfile, setLeadEstado, setLeadSkip } from '@/app/admin/leads/actions'
 import { LEAD_ESTADOS, type Lead, type LeadEstado } from '@/types/database'
 
 type Props = {
@@ -139,10 +140,23 @@ function LeadRow({ lead, estadoLabels }: { lead: Lead; estadoLabels: Props['esta
     }
   }
 
+  function toggleSkip() {
+    setError(null)
+    startTransition(async () => {
+      const result = await setLeadSkip(lead.id, !lead.skip)
+      if (result.error) setError(result.error)
+    })
+  }
+
   return (
-    <tr className="border-t align-top">
+    <tr className={cn('border-t align-top', lead.skip && 'opacity-60')}>
       <td className="px-4 py-3">
-        <Badge variant="secondary">{lead.prioridad ?? 'None'}</Badge>
+        <div className="flex items-baseline gap-2">
+          <span className="text-lg font-bold tabular-nums">{lead.score ?? '—'}</span>
+          <Badge variant="secondary">{lead.prioridad ?? 'None'}</Badge>
+        </div>
+        {lead.score_reason && <p className="mt-1 text-xs text-muted-foreground">{lead.score_reason}</p>}
+        {lead.skip && <p className="mt-1 text-xs font-medium text-muted-foreground">Skipped</p>}
       </td>
       <td className="px-4 py-3">
         <p className="font-medium">{lead.nombre}</p>
@@ -200,6 +214,9 @@ function LeadRow({ lead, estadoLabels }: { lead: Lead; estadoLabels: Props['esta
               Do not contact
             </Button>
           )}
+          <Button type="button" variant="ghost" size="sm" className="h-9 px-3" disabled={isPending} onClick={toggleSkip}>
+            {lead.skip ? 'Unskip' : 'Skip'}
+          </Button>
           {lead.estado === 'respondio' && (
             <Button
               type="button"
@@ -238,7 +255,7 @@ export function LeadsTable({ leads, estadoLabels }: Props) {
       <table className="w-full min-w-[720px] text-left">
         <thead className="text-xs text-muted-foreground">
           <tr>
-            <th scope="col" className="px-4 py-3 font-medium">Priority</th>
+            <th scope="col" className="px-4 py-3 font-medium">Score</th>
             <th scope="col" className="px-4 py-3 font-medium">Photographer</th>
             <th scope="col" className="px-4 py-3 font-medium">Contact</th>
             <th scope="col" className="px-4 py-3 font-medium">Actions</th>

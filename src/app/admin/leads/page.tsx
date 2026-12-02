@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 import { PageHeader } from '@/components/dashboard/page-header'
 import { LeadsTable } from '@/components/admin/leads-table'
 import { ImportLeads } from '@/components/admin/import-leads'
+import { RescoreButton } from '@/components/admin/rescore-button'
 import { LEAD_ESTADOS, type Lead, type LeadEstado } from '@/types/database'
 
 export const metadata: Metadata = { title: 'Leads · GradSnap admin' }
@@ -19,12 +20,14 @@ const ESTADO_LABELS: Record<LeadEstado, string> = {
   no_contactar: 'Do not contact',
 }
 
-// A, B, C, then leads without a priority yet (imported, not enriched).
-function byPriority(a: Lead, b: Lead): number {
-  if (a.prioridad === b.prioridad) return b.created_at.localeCompare(a.created_at)
-  if (!a.prioridad) return 1
-  if (!b.prioridad) return -1
-  return a.prioridad.localeCompare(b.prioridad)
+// Skipped leads sink to the bottom; otherwise highest score first (unscored
+// last), newest breaking ties.
+function byScore(a: Lead, b: Lead): number {
+  if (a.skip !== b.skip) return a.skip ? 1 : -1
+  const sa = a.score ?? -1
+  const sb = b.score ?? -1
+  if (sa !== sb) return sb - sa
+  return b.created_at.localeCompare(a.created_at)
 }
 
 export default async function AdminLeadsPage({
@@ -43,7 +46,7 @@ export default async function AdminLeadsPage({
   const { data: leads, error } = await query
   if (error) console.error('Loading leads failed:', error)
 
-  const sorted = [...(leads ?? [])].sort(byPriority)
+  const sorted = [...(leads ?? [])].sort(byScore)
   const groups = LEAD_ESTADOS.filter((e) => !filter || e === filter)
     .map((e) => ({ estado: e, leads: sorted.filter((l) => l.estado === e) }))
     .filter((g) => g.leads.length > 0)
@@ -52,9 +55,13 @@ export default async function AdminLeadsPage({
 
   return (
     <>
-      <PageHeader title="Leads" description="Photographers to contact, by status and priority." />
+      <PageHeader title="Leads" description="Photographers to contact, by status and score." />
 
       <ImportLeads />
+
+      <div className="mb-6 flex justify-end">
+        <RescoreButton />
+      </div>
 
       <nav aria-label="Filter by status" className="gs-scrollbar-none -mx-4 mb-6 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         <ul className="inline-flex gap-1 rounded-xl bg-muted p-1">

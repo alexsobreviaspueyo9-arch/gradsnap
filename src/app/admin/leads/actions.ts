@@ -6,6 +6,7 @@ import { requireAdmin } from '@/lib/admin'
 import { createServiceClient } from '@/lib/supabase/service'
 import { dedupe, parseLines } from '@/lib/leads/parse'
 import { parseCsvLeads } from '@/lib/recruiting/csv'
+import { scoreLead } from '@/lib/recruiting/scoring'
 import { leadKeys, mergeRawLeads, type RawLead } from '@/lib/recruiting/sources'
 import { SITE_URL } from '@/lib/site'
 import { normalizeHttpUrl } from '@/lib/url'
@@ -39,6 +40,47 @@ export async function setLeadEstado(
 
   revalidatePath('/admin/leads')
   return { error: null }
+}
+
+// Manual skip flag: keep the lead but drop it to the bottom of the list.
+export async function setLeadSkip(leadId: string, skip: boolean): Promise<{ error: string | null }> {
+  await requireAdmin()
+  if (!UUID_RE.test(leadId)) return { error: 'Invalid lead.' }
+
+  const supabase = createServiceClient()
+  const { error } = await supabase.from('leads').update({ skip }).eq('id', leadId)
+  if (error) {
+    console.error('Lead skip update failed:', error)
+    return { error: "Couldn't update the lead. Try again." }
+  }
+  revalidatePath('/admin/leads')
+  return { error: null }
+}
+
+// Recompute every lead's 0-100 score from its stored signals with the current
+// scoring config, so a config bump (new version) re-ranks the whole list.
+export async function rescoreLeads(): Promise<{ error: string | null; scored: number }> {
+  await requireAdmin()
+  const supabase = createServiceClient()
+  const { data: leads, error } = await supabase.from('leads').select('id, signals')
+  if (error) {
+    console.error('Reading leads to score failed:', error)
+    return { error: "Couldn't read the leads. Try again.", scored: 0 }
+  }
+
+  let scored = 0
+  for (const lead of leads ?? []) {
+    const { score, reason, version } = scoreLead(lead.signals ?? {})
+    const { error: updateError } = await supabase
+      .from('leads')
+      .update({ score, score_reason: reason, score_version: version })
+      .eq('id', lead.id)
+    if (updateError) console.error(`Scoring lead ${lead.id} failed:`, updateError)
+    else scored += 1
+  }
+
+  revalidatePath('/admin/leads')
+  return { error: null, scored }
 }
 
 export type ImportResult = {

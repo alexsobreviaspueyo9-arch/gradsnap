@@ -90,10 +90,29 @@ const LEAD_SCHEMA = {
           prioridad: { type: 'string', enum: ['A', 'B', 'C'] },
           motivo_encaje: { type: 'string' },
           borrador_mensaje: { type: 'string' },
+          // Scoring signals (section 2). Best-effort from public pages only.
+          specialty_fit: { type: 'integer', minimum: 0, maximum: 3 },
+          portfolio_quality: { type: 'integer', minimum: 0, maximum: 5 },
+          recent_activity: { type: 'boolean' },
+          price_visible: { type: 'boolean' },
         },
       },
     },
   },
+}
+
+// Build the signals object scored by src/lib/recruiting/scoring.ts. Clamp to the
+// config's ranges; leave a field out when the model didn't judge it.
+function signalsFrom(raw) {
+  const clampInt = (v, max) =>
+    Number.isInteger(v) && v >= 0 && v <= max ? v : undefined
+  return {
+    zona: raw.zona,
+    specialty_fit: clampInt(raw.specialty_fit, 3),
+    portfolio_quality: clampInt(raw.portfolio_quality, 5),
+    recent_activity: typeof raw.recent_activity === 'boolean' ? raw.recent_activity : undefined,
+    price_visible: typeof raw.price_visible === 'boolean' ? raw.price_visible : undefined,
+  }
 }
 
 function buildPrompt({ hosts, handles }) {
@@ -119,6 +138,10 @@ FIELDS
 - fuente: the URL where you found them.
 - prioridad: A, B or C. A = recent activity, strong portfolio, clearly does graduation sessions, visible prices, close to campus. C = weak on most of those.
 - motivo_encaje: one sentence with a real, specific detail of their work you saw.
+- specialty_fit: 0-3, how many of {graduation, portrait, group photos} their public work clearly covers.
+- portfolio_quality: 0-5, your honest read of the portfolio images you saw in the search results (5 = strong, 0 = weak/none). Do not open Instagram.
+- recent_activity: true if they posted or have dated work in the last ~3 months.
+- price_visible: true if a price or "starting at" is shown publicly.
 - borrador_mensaje: a friendly first message in English, at most ${MAX_DRAFT_WORDS} words, that mentions that detail, says GradSnap (a site where Virginia Tech grads book graduation photographers) is free for photographers while we validate it, includes the literal text ${LINK_PLACEHOLDER} where the sign-up link goes, and ends with one line saying they can reply "stop" to not get more messages.
 
 Return only the JSON object.`
@@ -204,7 +227,13 @@ async function selectNew(rawLeads, existing, searchResults) {
     }
     if (host) hosts.add(host)
     if (lead.instagram_handle) handles.add(lead.instagram_handle)
-    accepted.push({ ...lead, borrador_mensaje, estado: 'encontrado', sources: ['web_search'] })
+    accepted.push({
+      ...lead,
+      borrador_mensaje,
+      estado: 'encontrado',
+      sources: ['web_search'],
+      signals: signalsFrom(raw),
+    })
   }
   return { accepted, rejected }
 }
