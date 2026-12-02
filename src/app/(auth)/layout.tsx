@@ -29,7 +29,7 @@ export default function AuthLayout({
         >
           Pick a day in Blacksburg and book your <span className="gs-grad-text">graduation</span> photographer
         </p>
-        <CalendarPreview className="mt-12 w-full max-w-[400px]" />
+        <CalendarPreview className="gs-force-light mt-12 w-full max-w-[400px]" />
       </aside>
     </div>
   )
