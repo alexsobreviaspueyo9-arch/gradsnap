@@ -697,8 +697,16 @@
 /* Sidebar sits on the maroon card: every label + icon is white. Unlayered so
    it wins over the .dash-theme base color on each descendant. The active item
    and the unread badge sit on orange, so they keep ink for contrast. */
-.gs-sidebar { color: #ffffff; }
+.gs-sidebar,
+.gs-sidebar a,
+.gs-sidebar button,
+.gs-sidebar p,
+.gs-sidebar span {
+  color: #ffffff;
+}
+/* Active row + unread badge sit on orange, so keep ink for contrast. */
 .gs-sidebar [aria-current="page"],
+.gs-sidebar [aria-current="page"] *,
 .gs-sidebar .bg-primary {
   color: var(--dash-ink);
 }
