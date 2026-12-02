@@ -31,6 +31,7 @@ type Props = {
   instagramUrl: string | null
   tiktokUrl: string | null
   websiteUrl: string | null
+  hourlyRateCents: number | null
 }
 
 function splitName(full: string, display: string): { first: string; last: string } {
@@ -50,6 +51,9 @@ export function AccountProfileForm(props: Props) {
   const [instagram, setInstagram] = useState(props.instagramUrl ?? '')
   const [tiktok, setTiktok] = useState(props.tiktokUrl ?? '')
   const [website, setWebsite] = useState(props.websiteUrl ?? '')
+  const [hourly, setHourly] = useState(props.hourlyRateCents != null ? String(props.hourlyRateCents / 100) : '')
+  const hourlyDollars = Number(hourly)
+  const hourlyValid = hourly.trim() !== '' && Number.isFinite(hourlyDollars) && hourlyDollars > 0 && hourlyDollars <= 1000
   const [avatarUrl, setAvatarUrl] = useState<string | null>(props.avatarUrl)
   const [uploading, setUploading] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -87,6 +91,7 @@ export function AccountProfileForm(props: Props) {
     setInstagram(props.instagramUrl ?? '')
     setTiktok(props.tiktokUrl ?? '')
     setWebsite(props.websiteUrl ?? '')
+    setHourly(props.hourlyRateCents != null ? String(props.hourlyRateCents / 100) : '')
     setAvatarUrl(props.avatarUrl)
   }
 
@@ -94,6 +99,10 @@ export function AccountProfileForm(props: Props) {
     const parsed = schema.safeParse({ firstName, lastName, instagram, tiktok, website })
     if (!parsed.success) {
       toast.error(parsed.error.issues[0]?.message ?? 'Please check the form.')
+      return
+    }
+    if (hourly.trim() !== '' && !hourlyValid) {
+      toast.error('Enter an hourly price between $1 and $1000.')
       return
     }
     const displayName = `${parsed.data.firstName} ${parsed.data.lastName}`.trim()
@@ -106,6 +115,7 @@ export function AccountProfileForm(props: Props) {
         instagram_url: socialUrl(INSTAGRAM_BASE, parsed.data.instagram),
         tiktok_url: socialUrl(TIKTOK_BASE, parsed.data.tiktok),
         website_url: normalizeHttpUrl(parsed.data.website),
+        hourly_rate_cents: hourly.trim() === '' ? null : Math.round(hourlyDollars * 100),
       })
       .eq('user_id', props.userId)
     const { error: profileError } = await supabase
@@ -212,6 +222,35 @@ export function AccountProfileForm(props: Props) {
             onChange={(e) => setWebsite(e.target.value)}
           />
         </div>
+      </div>
+
+      {/* Pricing */}
+      <div className="flex flex-col gap-1.5 border-t border-border py-6">
+        <Label htmlFor="hourly-rate">Price per hour (USD)</Label>
+        <div className="flex items-center gap-2">
+          <span className="text-muted-foreground">$</span>
+          <Input
+            id="hourly-rate"
+            type="number"
+            min="1"
+            max="1000"
+            step="1"
+            inputMode="decimal"
+            placeholder="150"
+            value={hourly}
+            onChange={(e) => setHourly(e.target.value)}
+            className="max-w-[12rem]"
+          />
+          <span className="text-muted-foreground">/ hour</span>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Clients pay this per hour of session time. GradSnap adds a service fee on top for clients.
+        </p>
+        {hourlyValid ? (
+          <p className="text-sm text-muted-foreground">
+            Example: 1 hour = ${hourlyDollars}, 2 hours = ${hourlyDollars * 2}
+          </p>
+        ) : null}
       </div>
 
       {/* Email (read-only) */}

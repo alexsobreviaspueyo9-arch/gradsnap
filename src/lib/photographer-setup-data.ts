@@ -14,7 +14,7 @@ export async function loadSetupProgress(
   const [{ data: pp }, photos, slots, packages] = await Promise.all([
     supabase
       .from('photographer_profiles')
-      .select('display_name, avatar_url, city, specialty, bio, base_price, weekly_availability, payment_link')
+      .select('display_name, avatar_url, city, specialty, bio, base_price, hourly_rate_cents, weekly_availability, payment_link')
       .eq('id', photographerId)
       .single(),
     supabase
@@ -47,6 +47,7 @@ export async function loadSetupProgress(
       hasWeeklyAvailability,
       basePrice: pp?.base_price ?? null,
       packageCount: packages.count ?? 0,
+      hourlyRateCents: pp?.hourly_rate_cents ?? null,
       photoCount: photos.count ?? 0,
       hasPayoutAccount: !!pp?.payment_link,
     },

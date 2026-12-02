@@ -5,6 +5,7 @@ import {
   feeBreakdown,
   listTotalPrice,
   paymentSchedule,
+  sessionPriceFor,
   totalPrice,
 } from './fees'
 
@@ -92,5 +93,23 @@ describe('zonedDateTime', () => {
     expect(zonedDateTime('2026-12-01', '10:00:00').toISOString()).toBe('2026-12-01T15:00:00.000Z')
     // DST starts 2026-03-08 at 02:00 New York.
     expect(zonedDateTime('2026-03-08', '09:30').toISOString()).toBe('2026-03-08T13:30:00.000Z')
+  })
+})
+
+describe('sessionPriceFor (hourly)', () => {
+  it('is rate x duration, rounded to cents', () => {
+    expect(sessionPriceFor(10000, 1)).toBe(100) // $100/hr x 1h
+    expect(sessionPriceFor(10000, 2)).toBe(200) // x 2h
+    expect(sessionPriceFor(15000, 1.5)).toBe(225) // $150/hr x 1.5h
+    expect(sessionPriceFor(12345, 1)).toBe(123.45)
+  })
+
+  it('all-in = session + 6% client fee (min $6)', () => {
+    const session = sessionPriceFor(10000, 1) // $100
+    expect(clientFee(session)).toBe(6) // 6% of 100 = $6 (== min)
+    expect(totalPrice(session)).toBe(106)
+    const small = sessionPriceFor(5000, 1) // $50
+    expect(clientFee(small)).toBe(6) // 6% = $3 -> min $6
+    expect(totalPrice(small)).toBe(56)
   })
 })

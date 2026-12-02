@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
-import { clientFee, totalPrice } from '@/lib/fees'
+import { clientFee, totalPrice, sessionPriceFor } from '@/lib/fees'
 import { zonedDateTime } from '@/lib/date'
 import type { CalendarSlotRow } from '@/lib/client-calendar'
 
@@ -48,6 +48,7 @@ export function SessionPopover({
 }) {
   const supabase = createClient()
   const [photos, setPhotos] = useState<{ id: string; image_url: string }[]>([])
+  const [enlarged, setEnlarged] = useState<string | null>(null)
   const cardRef = useRef<HTMLDivElement>(null)
   // Anchor to the clicked event on desktop; stay a bottom sheet on phones.
   const [isDesktop] = useState(
@@ -76,20 +77,24 @@ export function SessionPopover({
     supabase
       .rpc('public_portfolio', { p_photographer_id: slot.photographer_id })
       .then(({ data }) => {
-        if (active && data) setPhotos(data.slice(0, 3))
+        if (active && data) setPhotos(data.slice(0, 6))
       })
     return () => {
       active = false
     }
   }, [supabase, slot.photographer_id])
 
-  const price = slot.base_price
+  // Session price = hourly rate × this slot's duration (in hours).
+  const durationHours = (timeOf(slot.end_time) - timeOf(slot.start_time)) / 60
+  const price =
+    slot.hourly_rate_cents != null ? sessionPriceFor(slot.hourly_rate_cents, durationHours) : null
   const socials = [
     slot.instagram_url ? { label: 'Instagram', url: slot.instagram_url } : null,
     slot.tiktok_url ? { label: 'TikTok', url: slot.tiktok_url } : null,
   ].filter((s): s is { label: string; url: string } => s !== null)
 
   return (
+    <>
     <div className="fixed inset-0 z-50 bg-black/30 sm:bg-black/5" onClick={onClose}>
       <div
         ref={cardRef}
@@ -147,6 +152,11 @@ export function SessionPopover({
           )}
           <div className="min-w-0">
             <p className="truncate font-semibold">{slot.photographer_name}</p>
+            {slot.hourly_rate_cents != null ? (
+              <p className="text-sm font-semibold text-[color:var(--dash-accent)]">
+                {usd(slot.hourly_rate_cents / 100)} / hour
+              </p>
+            ) : null}
             {slot.specialty ? (
               <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
                 {slot.specialty}
@@ -179,9 +189,15 @@ export function SessionPopover({
             </p>
             <div className="mt-2 grid grid-cols-3 gap-2">
               {photos.map((p) => (
-                <div key={p.id} className="relative h-24 overflow-hidden rounded-xl bg-secondary">
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => setEnlarged(p.image_url)}
+                  aria-label="Enlarge photo"
+                  className="relative h-24 overflow-hidden rounded-xl bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dash-orange)]"
+                >
                   <Image src={p.image_url} alt="" fill sizes="120px" loading="lazy" className="object-cover" />
-                </div>
+                </button>
               ))}
             </div>
           </div>
@@ -202,5 +218,17 @@ export function SessionPopover({
         </p>
       </div>
     </div>
+    {enlarged ? (
+      <div
+        className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4"
+        onClick={() => setEnlarged(null)}
+        role="dialog"
+        aria-label="Enlarged photo"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element -- lightbox, arbitrary storage URL */}
+        <img src={enlarged} alt="" className="max-h-[90dvh] max-w-full rounded-lg object-contain" />
+      </div>
+    ) : null}
+    </>
   )
 }

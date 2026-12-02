@@ -11,6 +11,7 @@ const EMPTY: SetupInput = {
   hasWeeklyAvailability: false,
   basePrice: null,
   packageCount: 0,
+  hourlyRateCents: null,
   photoCount: 0,
   hasPayoutAccount: false,
 }
@@ -25,6 +26,7 @@ const FULL: SetupInput = {
   hasWeeklyAvailability: false,
   basePrice: 150,
   packageCount: 0,
+  hourlyRateCents: 15000,
   photoCount: 3,
   hasPayoutAccount: false,
 }
@@ -56,13 +58,15 @@ describe('getSetupProgress', () => {
     expect(p.percent).toBe(Math.round((8 / 9) * 100))
   })
 
-  it('accepts a package instead of a base price, and weekly availability instead of slots', () => {
+  it('pricing is done when the hourly rate is set; availability via weekly slots', () => {
     const p = getSetupProgress(
-      { ...EMPTY, basePrice: null, packageCount: 1, openSlotCount: 0, hasWeeklyAvailability: true },
+      { ...EMPTY, hourlyRateCents: 12000, openSlotCount: 0, hasWeeklyAvailability: true },
       false
     )
     expect(p.steps.find((s) => s.key === 'pricing')!.done).toBe(true)
     expect(p.steps.find((s) => s.key === 'availability')!.done).toBe(true)
+    // A base price without an hourly rate no longer satisfies pricing.
+    expect(getSetupProgress({ ...EMPTY, basePrice: 150 }, false).steps.find((s) => s.key === 'pricing')!.done).toBe(false)
   })
 
   it('needs 3 portfolio photos', () => {

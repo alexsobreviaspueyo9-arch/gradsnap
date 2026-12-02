@@ -7,8 +7,8 @@ import { SITE_CONTACT, SITE_SOCIAL } from '@/config/site'
 // palette anywhere. Maroon-900 ground, white text; orange only for focus rings.
 // No Terms/Privacy links — those routes do not exist yet (no dead links).
 const linkClass =
-  'inline-flex min-h-11 items-center text-[color:var(--ed-on-dark-2)] transition-colors duration-500 hover:text-[color:var(--ed-on-dark)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ed-orange)]'
-const headingClass = 'ed-meta mb-2 text-[color:var(--ed-on-dark-2)]'
+  'inline-flex min-h-11 items-center text-[color:var(--ed-on-dark)] transition-colors duration-500 hover:text-[color:var(--ed-on-dark)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ed-orange)]'
+const headingClass = 'ed-meta mb-2 text-[color:var(--ed-on-dark)]'
 
 export function SiteFooter() {
   const year = new Date().getFullYear()
@@ -23,7 +23,7 @@ export function SiteFooter() {
             >
               GradSnap&trade;
             </p>
-            <p className="mt-4 max-w-md text-[color:var(--ed-on-dark-2)]">
+            <p className="mt-4 max-w-md text-[color:var(--ed-on-dark)]">
               A digital platform connecting graduating students with local photographers for
               unforgettable graduation photos.
             </p>
@@ -61,7 +61,7 @@ export function SiteFooter() {
 
         <div className="mt-12 flex flex-col gap-4 border-t border-[var(--ed-line-dark)] pt-6 text-sm sm:flex-row sm:items-center sm:justify-between">
           <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-6">
-            <span className="text-[color:var(--ed-on-dark-2)]">&copy; {year} GradSnap</span>
+            <span className="text-[color:var(--ed-on-dark)]">&copy; {year} GradSnap</span>
             <Link href={CREDITS_PATH} className={linkClass}>
               Photo credits
             </Link>
@@ -69,7 +69,7 @@ export function SiteFooter() {
               Contact
             </Link>
           </nav>
-          <p className="max-w-md text-[color:var(--ed-on-dark-2)]">
+          <p className="max-w-md text-[color:var(--ed-on-dark)]">
             GradSnap is an independent service and is not affiliated with or endorsed by Virginia
             Tech.
           </p>
