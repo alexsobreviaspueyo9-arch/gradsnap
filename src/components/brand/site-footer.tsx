@@ -13,7 +13,7 @@ const headingClass = 'ed-meta mb-2 text-[color:var(--ed-on-dark)]'
 export function SiteFooter() {
   const year = new Date().getFullYear()
   return (
-    <footer className="gs-editorial bg-[var(--ed-maroon-900)] text-[color:var(--ed-on-dark)]">
+    <footer className="gs-footer gs-editorial bg-[var(--ed-maroon-900)] text-[color:var(--ed-on-dark)]">
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
         <div className="grid gap-10 md:grid-cols-4 md:gap-8">
           <div className="md:col-span-2">

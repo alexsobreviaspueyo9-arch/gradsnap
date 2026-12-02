@@ -693,3 +693,39 @@
 .dash-theme .dash-chip-action { background: var(--dash-orange); color: var(--dash-ink); }
 .dash-theme .dash-chip-progress { background: rgba(134, 31, 65, 0.1); color: var(--dash-accent); }
 .dash-theme .dash-chip-done { background: var(--dash-accent); color: #ffffff; }
+
+/* Sidebar sits on the maroon card: every label + icon is white. Unlayered so
+   it wins over the .dash-theme base color on each descendant. The active item
+   and the unread badge sit on orange, so they keep ink for contrast. */
+.gs-sidebar { color: #ffffff; }
+.gs-sidebar [aria-current="page"],
+.gs-sidebar .bg-primary {
+  color: var(--dash-ink);
+}
+
+/* Footer on maroon: force every text element white regardless of OS theme. */
+.gs-footer, .gs-footer * { color: #ffffff; }
+
+/* Force light surface (e.g. the auth form column) no matter the OS theme. */
+.gs-force-light {
+  color-scheme: light;
+  --background: #fbf8f4;
+  --foreground: #1a060d;
+  --card: #ffffff;
+  --card-foreground: #1a060d;
+  --popover: #ffffff;
+  --popover-foreground: #1a060d;
+  --primary: #e5751f;
+  --primary-foreground: #1a060d;
+  --secondary: #f3e7e0;
+  --secondary-foreground: #861f41;
+  --muted: #f1ece4;
+  --muted-foreground: #5c4a50;
+  --accent: #f6e4dc;
+  --accent-foreground: #861f41;
+  --border: #e6e0d6;
+  --input: #8a8074;
+  --ring: #861f41;
+  background: #ffffff;
+  color: #1a060d;
+}
