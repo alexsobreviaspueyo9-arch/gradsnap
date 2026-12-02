@@ -7,11 +7,13 @@ import { cn } from '@/lib/utils'
 import { normalizeHttpUrl } from '@/lib/url'
 import { addReferrals, createDraftProfile, setLeadEstado, setLeadSkip } from '@/app/admin/leads/actions'
 import { generateDrafts, suppressLead } from '@/app/admin/leads/message-actions'
+import { FUNNEL_LABELS, type FunnelStage } from '@/lib/recruiting/funnel'
 import { LEAD_ESTADOS, type Lead, type LeadEstado } from '@/types/database'
 
 type Props = {
   leads: Lead[]
   estadoLabels: Record<LeadEstado, string>
+  stages: Record<string, FunnelStage>
 }
 
 const SELECT =
@@ -94,7 +96,7 @@ function ReferralForm({ leadId }: { leadId: string }) {
   )
 }
 
-function LeadRow({ lead, estadoLabels }: { lead: Lead; estadoLabels: Props['estadoLabels'] }) {
+function LeadRow({ lead, estadoLabels, stage }: { lead: Lead; estadoLabels: Props['estadoLabels']; stage?: FunnelStage }) {
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [isCopied, setIsCopied] = useState(false)
@@ -182,6 +184,11 @@ function LeadRow({ lead, estadoLabels }: { lead: Lead; estadoLabels: Props['esta
         <p className="text-xs text-muted-foreground">
           {[lead.zona, lead.fuente].filter(Boolean).join(', ')}
         </p>
+        {stage && (
+          <Badge variant="secondary" className="mt-1">
+            {FUNNEL_LABELS[stage]}
+          </Badge>
+        )}
         {lead.motivo_encaje && <p className="mt-1 text-xs text-muted-foreground">{lead.motivo_encaje}</p>}
       </td>
       <td className="px-4 py-3 text-sm">
@@ -273,7 +280,7 @@ function LeadRow({ lead, estadoLabels }: { lead: Lead; estadoLabels: Props['esta
   )
 }
 
-export function LeadsTable({ leads, estadoLabels }: Props) {
+export function LeadsTable({ leads, estadoLabels, stages }: Props) {
   return (
     <div className="overflow-x-auto rounded-2xl border border-border bg-card">
       <table className="w-full min-w-[720px] text-left">
@@ -287,7 +294,7 @@ export function LeadsTable({ leads, estadoLabels }: Props) {
         </thead>
         <tbody>
           {leads.map((lead) => (
-            <LeadRow key={lead.id} lead={lead} estadoLabels={estadoLabels} />
+            <LeadRow key={lead.id} lead={lead} estadoLabels={estadoLabels} stage={stages[lead.id]} />
           ))}
         </tbody>
       </table>

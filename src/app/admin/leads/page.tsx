@@ -8,6 +8,9 @@ import { LeadsTable } from '@/components/admin/leads-table'
 import { ImportLeads } from '@/components/admin/import-leads'
 import { RescoreButton } from '@/components/admin/rescore-button'
 import { MessageQueue, type QueueMessage } from '@/components/admin/message-queue'
+import { TasksPanel, type TaskRow } from '@/components/admin/tasks-panel'
+import { leadActivations } from '@/lib/recruiting/activation'
+import { funnelStage, type FunnelStage } from '@/lib/recruiting/funnel'
 import { LEAD_ESTADOS, type Lead, type LeadEstado } from '@/types/database'
 
 export const metadata: Metadata = { title: 'Leads · GradSnap admin' }
@@ -77,6 +80,38 @@ export default async function AdminLeadsPage({
     .gte('sent_at', startOfDay.toISOString())
   const { data: setting } = await supabase.from('recruiting_settings').select('daily_send_cap').eq('id', true).maybeSingle()
 
+  // Funnel stage per lead, derived from app tables (section 4).
+  const leadIds = (leads ?? []).map((l) => l.id)
+  const { data: allMessages } = leadIds.length
+    ? await supabase.from('lead_messages').select('lead_id, status')
+    : { data: [] as { lead_id: string; status: string }[] }
+  const draftLeadIds = new Set((allMessages ?? []).filter((m) => m.status === 'draft' || m.status === 'approved').map((m) => m.lead_id))
+  const sentLeadIds = new Set((allMessages ?? []).filter((m) => m.status === 'sent').map((m) => m.lead_id))
+  const activations = await leadActivations(supabase, leadIds)
+  const stages: Record<string, FunnelStage> = {}
+  for (const l of leads ?? []) {
+    stages[l.id] = funnelStage({
+      estado: l.estado,
+      hasDraft: draftLeadIds.has(l.id),
+      hasSent: sentLeadIds.has(l.id),
+      activation: activations.get(l.id)?.activation ?? null,
+    })
+  }
+
+  // Open recruiting tasks (stuck / zero-bookings).
+  const { data: taskRows } = await supabase
+    .from('recruiting_tasks')
+    .select('id, kind, detail, lead_id, photographer_profile_id, created_at')
+    .eq('resolved', false)
+    .order('created_at', { ascending: true })
+  const nameByLead = new Map((leads ?? []).map((l) => [l.id, l.nombre]))
+  const tasks: TaskRow[] = (taskRows ?? []).map((t) => ({
+    id: t.id,
+    kind: t.kind,
+    detail: t.detail,
+    subject: t.lead_id ? (nameByLead.get(t.lead_id) ?? null) : null,
+  }))
+
   const sorted = [...(leads ?? [])].sort(byScore)
   const groups = LEAD_ESTADOS.filter((e) => !filter || e === filter)
     .map((e) => ({ estado: e, leads: sorted.filter((l) => l.estado === e) }))
@@ -95,6 +130,8 @@ export default async function AdminLeadsPage({
       </div>
 
       <MessageQueue messages={queue} sentToday={sentToday ?? 0} cap={setting?.daily_send_cap ?? 10} />
+
+      <TasksPanel tasks={tasks} />
 
       <nav aria-label="Filter by status" className="gs-scrollbar-none -mx-4 mb-6 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         <ul className="inline-flex gap-1 rounded-xl bg-muted p-1">
@@ -138,7 +175,7 @@ export default async function AdminLeadsPage({
                 {ESTADO_LABELS[group.estado]}{' '}
                 <span className="text-muted-foreground tabular-nums">({group.leads.length})</span>
               </h2>
-              <LeadsTable leads={group.leads} estadoLabels={ESTADO_LABELS} />
+              <LeadsTable leads={group.leads} estadoLabels={ESTADO_LABELS} stages={stages} />
             </section>
           ))}
         </div>

@@ -58,6 +58,11 @@ export const MESSAGE_STATUSES = ['draft', 'approved', 'sent', 'rejected'] as con
 export type MessageStatus = (typeof MESSAGE_STATUSES)[number]
 export type LeadMessage = Database['public']['Tables']['lead_messages']['Row']
 
+// Recruiting task list (section 4 funnel).
+export const RECRUITING_TASK_KINDS = ['stuck', 'zero_bookings'] as const
+export type RecruitingTaskKind = (typeof RECRUITING_TASK_KINDS)[number]
+export type RecruitingTask = Database['public']['Tables']['recruiting_tasks']['Row']
+
 export type PhotographerProfileStatus = 'draft' | 'claimed'
 
 export type Database = {
@@ -726,6 +731,36 @@ export type Database = {
         Row: { id: boolean; daily_send_cap: number }
         Insert: { id?: boolean; daily_send_cap?: number }
         Update: { id?: boolean; daily_send_cap?: number }
+        Relationships: []
+      }
+      recruiting_tasks: {
+        Row: {
+          id: string
+          lead_id: string | null
+          photographer_profile_id: string | null
+          kind: RecruitingTaskKind
+          detail: string
+          resolved: boolean
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          lead_id?: string | null
+          photographer_profile_id?: string | null
+          kind: RecruitingTaskKind
+          detail: string
+          resolved?: boolean
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          lead_id?: string | null
+          photographer_profile_id?: string | null
+          kind?: RecruitingTaskKind
+          detail?: string
+          resolved?: boolean
+          created_at?: string
+        }
         Relationships: []
       }
       photographer_packages: {

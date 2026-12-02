@@ -83,6 +83,21 @@ export async function rescoreLeads(): Promise<{ error: string | null; scored: nu
   return { error: null, scored }
 }
 
+// Mark a recruiting task (stuck / zero-bookings) handled so it drops off the list.
+export async function resolveTask(taskId: string): Promise<{ error: string | null }> {
+  await requireAdmin()
+  if (!UUID_RE.test(taskId)) return { error: 'Invalid task.' }
+
+  const supabase = createServiceClient()
+  const { error } = await supabase.from('recruiting_tasks').update({ resolved: true }).eq('id', taskId)
+  if (error) {
+    console.error('Resolving task failed:', error)
+    return { error: "Couldn't resolve the task. Try again." }
+  }
+  revalidatePath('/admin/leads')
+  return { error: null }
+}
+
 export type ImportResult = {
   error: string | null
   added: string[]
@@ -242,6 +257,24 @@ export async function addReferrals(
 const INVITE_DAYS = 14
 const DAY_MS = 24 * 60 * 60 * 1000
 
+// Median hourly rate of live photographers, to seed a draft profile's price.
+// Null when no one has set one yet.
+async function medianHourlyRateCents(
+  supabase: ReturnType<typeof createServiceClient>
+): Promise<number | null> {
+  const { data } = await supabase
+    .from('photographer_profiles')
+    .select('hourly_rate_cents')
+    .eq('status', 'claimed')
+    .not('hourly_rate_cents', 'is', null)
+  const rates = (data ?? [])
+    .map((r) => r.hourly_rate_cents)
+    .filter((n): n is number => typeof n === 'number')
+    .sort((a, b) => a - b)
+  if (rates.length === 0) return null
+  return rates[Math.floor(rates.length / 2)]
+}
+
 function inviteChannel(lead: { contact_email: string | null; instagram_handle: string | null }): SignupSrc {
   if (lead.contact_email) return 'email'
   if (lead.instagram_handle) return 'instagram'
@@ -281,6 +314,10 @@ export async function createDraftProfile(
     return { error: 'This photographer already claimed their profile.', link: null }
   }
 
+  // Suggested hourly price: the median of live photographers' rates, so the new
+  // draft starts near the market and the photographer confirms it after signup.
+  const suggestedRate = await medianHourlyRateCents(supabase)
+
   const { error } = existing
     ? await supabase
         .from('photographer_profiles')
@@ -293,6 +330,7 @@ export async function createDraftProfile(
         city: lead.zona,
         instagram_url: lead.instagram_handle ? `https://instagram.com/${lead.instagram_handle}` : null,
         social_links: website ? [{ label: 'Website', url: website }] : [],
+        hourly_rate_cents: suggestedRate,
         invite_token: token,
         invite_expires_at: expiresAt,
       })
