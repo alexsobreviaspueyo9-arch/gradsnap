@@ -5,6 +5,8 @@ import { slotDateTime } from '@/lib/date'
 import { releasePayout } from '@/lib/payouts'
 import { shouldAutoApprove, needsReminder } from '@/lib/delivery-maintenance'
 import { runDeliverReminders } from '@/lib/deliver-reminders'
+import { runFollowUps } from '@/lib/recruiting/follow-up-runner'
+import { runRecruitingTasks } from '@/lib/recruiting/tasks-runner'
 import { deliveryApprovedNotification, deliveryReminderNotification } from '@/lib/notifications/templates'
 
 export const dynamic = 'force-dynamic'
@@ -31,12 +33,17 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const service = createServiceClient()
   const now = new Date()
 
+  // Recruiting: follow-up drafts + close exhausted leads (section 3), then the
+  // stuck-detector and zero-bookings alert (section 4).
+  const followUps = await runFollowUps(service)
+  const tasks = await runRecruitingTasks(service)
+
   const { data: deliveries } = await service
     .from('deliveries')
     .select('id, booking_id, status, review_deadline')
     .in('status', ['submitted', 'awaiting_photos'])
   if (!deliveries || deliveries.length === 0) {
-    return NextResponse.json({ approved: 0, reminded: 0 })
+    return NextResponse.json({ approved: 0, reminded: 0, followUps, tasks })
   }
 
   // Batch the booking / slot / people lookups.
@@ -132,5 +139,5 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   // B) "Send photos" reminders (structured, with CTA + email). Idempotent.
   const remindersEmailed = await runDeliverReminders(service)
 
-  return NextResponse.json({ approved, reminded, remindersEmailed })
+  return NextResponse.json({ approved, reminded, remindersEmailed, followUps, tasks })
 }

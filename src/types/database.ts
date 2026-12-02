@@ -1,3 +1,5 @@
+import type { LeadSignals } from '@/lib/recruiting/scoring'
+
 export const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
 export type Weekday = (typeof WEEKDAYS)[number]
 
@@ -42,6 +44,35 @@ export const LEAD_ESTADOS = [
   'no_contactar',
 ] as const
 export type LeadEstado = (typeof LEAD_ESTADOS)[number]
+
+// How a lead was found (section 1 discovery). A lead can carry several.
+export const LEAD_SOURCES = ['web_search', 'csv', 'manual'] as const
+export type LeadSource = (typeof LEAD_SOURCES)[number]
+
+// Outreach drafts (section 3 messages).
+export const MESSAGE_CHANNELS = ['email', 'instagram'] as const
+export type MessageChannel = (typeof MESSAGE_CHANNELS)[number]
+export const MESSAGE_VARIANTS = ['A', 'B'] as const
+export type MessageVariant = (typeof MESSAGE_VARIANTS)[number]
+export const MESSAGE_STATUSES = ['draft', 'approved', 'sent', 'rejected'] as const
+export type MessageStatus = (typeof MESSAGE_STATUSES)[number]
+export type LeadMessage = Database['public']['Tables']['lead_messages']['Row']
+
+// Recruiting task list (section 4 funnel).
+export const RECRUITING_TASK_KINDS = ['stuck', 'zero_bookings'] as const
+export type RecruitingTaskKind = (typeof RECRUITING_TASK_KINDS)[number]
+export type RecruitingTask = Database['public']['Tables']['recruiting_tasks']['Row']
+
+// Stored weekly report body (section 5 metrics). Kept loose on purpose: it is a
+// snapshot of computed metrics plus short text summaries.
+export type RecruitingReportBody = {
+  bestSources: { label: string; accounts: number; total: number }[]
+  bestVariant: string | null
+  topObjections: { tag: string; count: number }[]
+  contacted: number
+  accounts: number
+  nextUp: { id: string; nombre: string; score: number | null }[]
+}
 
 export type PhotographerProfileStatus = 'draft' | 'claimed'
 
@@ -580,8 +611,17 @@ export type Database = {
           estado: LeadEstado
           borrador_mensaje: string | null
           notas: string | null
+          phone: string | null
+          sources: LeadSource[]
+          referred_by: string | null
+          signals: LeadSignals
+          score: number | null
+          score_reason: string | null
+          score_version: number | null
+          skip: boolean
           created_at: string
           contacted_at: string | null
+          closed_at: string | null
         }
         Insert: {
           id?: string
@@ -596,8 +636,17 @@ export type Database = {
           estado?: LeadEstado
           borrador_mensaje?: string | null
           notas?: string | null
+          phone?: string | null
+          sources?: LeadSource[]
+          referred_by?: string | null
+          signals?: LeadSignals
+          score?: number | null
+          score_reason?: string | null
+          score_version?: number | null
+          skip?: boolean
           created_at?: string
           contacted_at?: string | null
+          closed_at?: string | null
         }
         Update: {
           id?: string
@@ -612,8 +661,128 @@ export type Database = {
           estado?: LeadEstado
           borrador_mensaje?: string | null
           notas?: string | null
+          phone?: string | null
+          sources?: LeadSource[]
+          referred_by?: string | null
+          signals?: LeadSignals
+          score?: number | null
+          score_reason?: string | null
+          score_version?: number | null
+          skip?: boolean
           created_at?: string
           contacted_at?: string | null
+          closed_at?: string | null
+        }
+        Relationships: []
+      }
+      lead_messages: {
+        Row: {
+          id: string
+          lead_id: string
+          channel: MessageChannel
+          variant: MessageVariant
+          body: string
+          status: MessageStatus
+          follow_up_number: number
+          sent_at: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          lead_id: string
+          channel: MessageChannel
+          variant: MessageVariant
+          body: string
+          status?: MessageStatus
+          follow_up_number?: number
+          sent_at?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          lead_id?: string
+          channel?: MessageChannel
+          variant?: MessageVariant
+          body?: string
+          status?: MessageStatus
+          follow_up_number?: number
+          sent_at?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      recruiting_suppressions: {
+        Row: {
+          id: string
+          email: string | null
+          domain: string | null
+          handle: string | null
+          reason: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          email?: string | null
+          domain?: string | null
+          handle?: string | null
+          reason?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          email?: string | null
+          domain?: string | null
+          handle?: string | null
+          reason?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      recruiting_settings: {
+        Row: { id: boolean; daily_send_cap: number }
+        Insert: { id?: boolean; daily_send_cap?: number }
+        Update: { id?: boolean; daily_send_cap?: number }
+        Relationships: []
+      }
+      objection_log: {
+        Row: { id: string; lead_id: string | null; tag: string; note: string | null; created_at: string }
+        Insert: { id?: string; lead_id?: string | null; tag: string; note?: string | null; created_at?: string }
+        Update: { id?: string; lead_id?: string | null; tag?: string; note?: string | null; created_at?: string }
+        Relationships: []
+      }
+      recruiting_reports: {
+        Row: { id: string; period_start: string; period_end: string; body: RecruitingReportBody; created_at: string }
+        Insert: { id?: string; period_start: string; period_end: string; body: RecruitingReportBody; created_at?: string }
+        Update: { id?: string; period_start?: string; period_end?: string; body?: RecruitingReportBody; created_at?: string }
+        Relationships: []
+      }
+      recruiting_tasks: {
+        Row: {
+          id: string
+          lead_id: string | null
+          photographer_profile_id: string | null
+          kind: RecruitingTaskKind
+          detail: string
+          resolved: boolean
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          lead_id?: string | null
+          photographer_profile_id?: string | null
+          kind: RecruitingTaskKind
+          detail: string
+          resolved?: boolean
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          lead_id?: string | null
+          photographer_profile_id?: string | null
+          kind?: RecruitingTaskKind
+          detail?: string
+          resolved?: boolean
+          created_at?: string
         }
         Relationships: []
       }

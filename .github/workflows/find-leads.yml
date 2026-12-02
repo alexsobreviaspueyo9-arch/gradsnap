@@ -9,8 +9,8 @@ name: Find photographer leads
 
 on:
   schedule:
-    - cron: '0 13 * * 1' # Mondays 13:00 UTC = 9:00 in Virginia (8:00 in winter)
-  workflow_dispatch: {} # "Run workflow" button for a manual run
+    - cron: '0 13 * * *' # daily 13:00 UTC = ~8:00 in Virginia (recruiting push)
+  workflow_dispatch: {} # "Run workflow" button for a manual / "Run now" run
 
 permissions:
   contents: read
