@@ -63,6 +63,17 @@ export const RECRUITING_TASK_KINDS = ['stuck', 'zero_bookings'] as const
 export type RecruitingTaskKind = (typeof RECRUITING_TASK_KINDS)[number]
 export type RecruitingTask = Database['public']['Tables']['recruiting_tasks']['Row']
 
+// Stored weekly report body (section 5 metrics). Kept loose on purpose: it is a
+// snapshot of computed metrics plus short text summaries.
+export type RecruitingReportBody = {
+  bestSources: { label: string; accounts: number; total: number }[]
+  bestVariant: string | null
+  topObjections: { tag: string; count: number }[]
+  contacted: number
+  accounts: number
+  nextUp: { id: string; nombre: string; score: number | null }[]
+}
+
 export type PhotographerProfileStatus = 'draft' | 'claimed'
 
 export type Database = {
@@ -731,6 +742,18 @@ export type Database = {
         Row: { id: boolean; daily_send_cap: number }
         Insert: { id?: boolean; daily_send_cap?: number }
         Update: { id?: boolean; daily_send_cap?: number }
+        Relationships: []
+      }
+      objection_log: {
+        Row: { id: string; lead_id: string | null; tag: string; note: string | null; created_at: string }
+        Insert: { id?: string; lead_id?: string | null; tag: string; note?: string | null; created_at?: string }
+        Update: { id?: string; lead_id?: string | null; tag?: string; note?: string | null; created_at?: string }
+        Relationships: []
+      }
+      recruiting_reports: {
+        Row: { id: string; period_start: string; period_end: string; body: RecruitingReportBody; created_at: string }
+        Insert: { id?: string; period_start: string; period_end: string; body: RecruitingReportBody; created_at?: string }
+        Update: { id?: string; period_start?: string; period_end?: string; body?: RecruitingReportBody; created_at?: string }
         Relationships: []
       }
       recruiting_tasks: {

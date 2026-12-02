@@ -9,8 +9,11 @@ import { ImportLeads } from '@/components/admin/import-leads'
 import { RescoreButton } from '@/components/admin/rescore-button'
 import { MessageQueue, type QueueMessage } from '@/components/admin/message-queue'
 import { TasksPanel, type TaskRow } from '@/components/admin/tasks-panel'
+import { MetricsDashboard } from '@/components/admin/metrics-dashboard'
 import { leadActivations } from '@/lib/recruiting/activation'
 import { funnelStage, type FunnelStage } from '@/lib/recruiting/funnel'
+import { computeMetrics } from '@/lib/recruiting/metrics'
+import { ensureWeeklyReport } from '@/lib/recruiting/weekly-report-runner'
 import { LEAD_ESTADOS, type Lead, type LeadEstado } from '@/types/database'
 
 export const metadata: Metadata = { title: 'Leads · GradSnap admin' }
@@ -83,8 +86,8 @@ export default async function AdminLeadsPage({
   // Funnel stage per lead, derived from app tables (section 4).
   const leadIds = (leads ?? []).map((l) => l.id)
   const { data: allMessages } = leadIds.length
-    ? await supabase.from('lead_messages').select('lead_id, status')
-    : { data: [] as { lead_id: string; status: string }[] }
+    ? await supabase.from('lead_messages').select('lead_id, status, variant')
+    : { data: [] as { lead_id: string; status: string; variant: 'A' | 'B' }[] }
   const draftLeadIds = new Set((allMessages ?? []).filter((m) => m.status === 'draft' || m.status === 'approved').map((m) => m.lead_id))
   const sentLeadIds = new Set((allMessages ?? []).filter((m) => m.status === 'sent').map((m) => m.lead_id))
   const activations = await leadActivations(supabase, leadIds)
@@ -112,6 +115,24 @@ export default async function AdminLeadsPage({
     subject: t.lead_id ? (nameByLead.get(t.lead_id) ?? null) : null,
   }))
 
+  // Metrics + weekly report (section 5).
+  const { data: objections } = await supabase.from('objection_log').select('tag')
+  const repliedLeadIds = new Set((leads ?? []).filter((l) => ['respondio', 'cuenta_creada', 'perfil_completo'].includes(l.estado)).map((l) => l.id))
+  const metrics = computeMetrics({
+    leads: (leads ?? []).map((l) => ({ id: l.id, score: l.score, sources: l.sources })),
+    stages,
+    sentMessages: (allMessages ?? []).filter((m) => m.status === 'sent').map((m) => ({ lead_id: m.lead_id, variant: m.variant })),
+    repliedLeadIds,
+    objections: objections ?? [],
+  })
+  // Who to contact next: highest-scored leads not yet contacted and not skipped.
+  const nextUp = [...(leads ?? [])]
+    .filter((l) => !l.skip && (stages[l.id] === 'found' || stages[l.id] === 'drafted'))
+    .sort((a, b) => (b.score ?? -1) - (a.score ?? -1))
+    .slice(0, 5)
+    .map((l) => ({ id: l.id, nombre: l.nombre, score: l.score }))
+  const report = await ensureWeeklyReport(supabase, metrics, nextUp)
+
   const sorted = [...(leads ?? [])].sort(byScore)
   const groups = LEAD_ESTADOS.filter((e) => !filter || e === filter)
     .map((e) => ({ estado: e, leads: sorted.filter((l) => l.estado === e) }))
@@ -122,6 +143,8 @@ export default async function AdminLeadsPage({
   return (
     <>
       <PageHeader title="Leads" description="Photographers to contact, by status and score." />
+
+      <MetricsDashboard metrics={metrics} report={report} />
 
       <ImportLeads />
 

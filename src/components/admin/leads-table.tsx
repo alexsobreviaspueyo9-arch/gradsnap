@@ -6,7 +6,8 @@ import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import { normalizeHttpUrl } from '@/lib/url'
 import { addReferrals, createDraftProfile, setLeadEstado, setLeadSkip } from '@/app/admin/leads/actions'
-import { generateDrafts, suppressLead } from '@/app/admin/leads/message-actions'
+import { generateDrafts, logObjection, suppressLead } from '@/app/admin/leads/message-actions'
+import { OBJECTION_TEMPLATES } from '@/lib/recruiting/objections'
 import { FUNNEL_LABELS, type FunnelStage } from '@/lib/recruiting/funnel'
 import { LEAD_ESTADOS, type Lead, type LeadEstado } from '@/types/database'
 
@@ -92,6 +93,44 @@ function ReferralForm({ leadId }: { leadId: string }) {
         </Button>
         {msg && <span className="text-xs text-muted-foreground">{msg}</span>}
       </div>
+    </div>
+  )
+}
+
+// Log an objection a contacted lead raised, tagged for the weekly report.
+function ObjectionLogger({ leadId }: { leadId: string }) {
+  const [tag, setTag] = useState('')
+  const [isPending, startTransition] = useTransition()
+  const [msg, setMsg] = useState<string | null>(null)
+
+  function save() {
+    if (!tag) return
+    setMsg(null)
+    startTransition(async () => {
+      const result = await logObjection(leadId, tag)
+      setMsg(result.error ?? 'Logged')
+      if (!result.error) setTag('')
+    })
+  }
+
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2">
+      <label className="sr-only" htmlFor={`obj-${leadId}`}>
+        Log an objection
+      </label>
+      <select id={`obj-${leadId}`} className={SELECT} value={tag} onChange={(e) => setTag(e.target.value)}>
+        <option value="">Log objection…</option>
+        {OBJECTION_TEMPLATES.map((t) => (
+          <option key={t.id} value={t.id}>
+            {t.label}
+          </option>
+        ))}
+        <option value="other">Other</option>
+      </select>
+      <Button type="button" variant="outline" size="sm" className="h-9 px-3" disabled={isPending || !tag} onClick={save}>
+        Log
+      </Button>
+      {msg && <span className="text-xs text-muted-foreground">{msg}</span>}
     </div>
   )
 }
@@ -273,6 +312,7 @@ function LeadRow({ lead, estadoLabels, stage }: { lead: Lead; estadoLabels: Prop
             </div>
           </div>
         )}
+        {(lead.estado === 'contactado' || lead.estado === 'respondio') && <ObjectionLogger leadId={lead.id} />}
         {lead.estado === 'respondio' && <ReferralForm leadId={lead.id} />}
         {error && <p className="mt-2 text-xs text-destructive">{error}</p>}
       </td>

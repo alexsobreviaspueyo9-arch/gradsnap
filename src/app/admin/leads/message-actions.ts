@@ -160,6 +160,23 @@ export async function suppressLead(leadId: string, reason?: string): Promise<Res
   return { error: null }
 }
 
+// Record an objection a lead raised, tagged so the weekly report can rank them.
+export async function logObjection(leadId: string, tag: string, note?: string): Promise<Result> {
+  await requireAdmin()
+  if (!UUID_RE.test(leadId)) return { error: 'Invalid lead.' }
+  const cleanTag = String(tag ?? '').trim()
+  if (!cleanTag) return { error: 'Pick an objection.' }
+
+  const supabase = createServiceClient()
+  const { error } = await supabase.from('objection_log').insert({ lead_id: leadId, tag: cleanTag, note: note?.trim() || null })
+  if (error) {
+    console.error('Logging objection failed:', error)
+    return { error: "Couldn't log the objection. Try again." }
+  }
+  revalidatePath('/admin/leads')
+  return { error: null }
+}
+
 export async function updateSendCap(cap: number): Promise<Result> {
   await requireAdmin()
   const value = Math.trunc(Number(cap))
