@@ -43,6 +43,10 @@ export const LEAD_ESTADOS = [
 ] as const
 export type LeadEstado = (typeof LEAD_ESTADOS)[number]
 
+// How a lead was found (section 1 discovery). A lead can carry several.
+export const LEAD_SOURCES = ['web_search', 'csv', 'manual'] as const
+export type LeadSource = (typeof LEAD_SOURCES)[number]
+
 export type PhotographerProfileStatus = 'draft' | 'claimed'
 
 export type Database = {
@@ -580,6 +584,9 @@ export type Database = {
           estado: LeadEstado
           borrador_mensaje: string | null
           notas: string | null
+          phone: string | null
+          sources: LeadSource[]
+          referred_by: string | null
           created_at: string
           contacted_at: string | null
         }
@@ -596,6 +603,9 @@ export type Database = {
           estado?: LeadEstado
           borrador_mensaje?: string | null
           notas?: string | null
+          phone?: string | null
+          sources?: LeadSource[]
+          referred_by?: string | null
           created_at?: string
           contacted_at?: string | null
         }
@@ -612,6 +622,9 @@ export type Database = {
           estado?: LeadEstado
           borrador_mensaje?: string | null
           notas?: string | null
+          phone?: string | null
+          sources?: LeadSource[]
+          referred_by?: string | null
           created_at?: string
           contacted_at?: string | null
         }

@@ -204,7 +204,7 @@ async function selectNew(rawLeads, existing, searchResults) {
     }
     if (host) hosts.add(host)
     if (lead.instagram_handle) handles.add(lead.instagram_handle)
-    accepted.push({ ...lead, borrador_mensaje, estado: 'encontrado' })
+    accepted.push({ ...lead, borrador_mensaje, estado: 'encontrado', sources: ['web_search'] })
   }
   return { accepted, rejected }
 }

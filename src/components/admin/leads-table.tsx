@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { normalizeHttpUrl } from '@/lib/url'
-import { createDraftProfile, setLeadEstado } from '@/app/admin/leads/actions'
+import { addReferrals, createDraftProfile, setLeadEstado } from '@/app/admin/leads/actions'
 import { LEAD_ESTADOS, type Lead, type LeadEstado } from '@/types/database'
 
 type Props = {
@@ -14,6 +14,83 @@ type Props = {
 
 const SELECT =
   'h-9 rounded-lg border border-input bg-card px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50'
+const INPUT =
+  'h-9 min-w-0 flex-1 rounded-lg border border-input bg-card px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50'
+
+// A replied lead names up to 2 people to refer; each becomes a linked lead.
+function ReferralForm({ leadId }: { leadId: string }) {
+  const [rows, setRows] = useState([
+    { nombre: '', contact: '' },
+    { nombre: '', contact: '' },
+  ])
+  const [isPending, startTransition] = useTransition()
+  const [msg, setMsg] = useState<string | null>(null)
+
+  function setRow(i: number, field: 'nombre' | 'contact', value: string) {
+    setRows((prev) => prev.map((r, idx) => (idx === i ? { ...r, [field]: value } : r)))
+  }
+
+  function submit() {
+    setMsg(null)
+    const referrals = rows
+      .filter((r) => r.nombre.trim())
+      .map((r) => {
+        const contact = r.contact.trim()
+        return {
+          nombre: r.nombre.trim(),
+          contact_email: contact.includes('@') ? contact : undefined,
+          instagram_handle: contact && !contact.includes('@') ? contact : undefined,
+        }
+      })
+    if (referrals.length === 0) {
+      setMsg('Add at least one name.')
+      return
+    }
+    startTransition(async () => {
+      const result = await addReferrals(leadId, referrals)
+      if (result.error) setMsg(result.error)
+      else {
+        setMsg(`Added ${result.added} referral${result.added === 1 ? '' : 's'}.`)
+        setRows([
+          { nombre: '', contact: '' },
+          { nombre: '', contact: '' },
+        ])
+      }
+    })
+  }
+
+  return (
+    <div className="mt-3 rounded-2xl bg-muted p-3">
+      <p className="text-xs text-muted-foreground">Who would they refer? (name + @handle or email)</p>
+      <div className="mt-2 space-y-2">
+        {rows.map((r, i) => (
+          <div key={i} className="flex flex-wrap items-center gap-2">
+            <input
+              className={INPUT}
+              placeholder="Name"
+              aria-label={`Referral ${i + 1} name`}
+              value={r.nombre}
+              onChange={(e) => setRow(i, 'nombre', e.target.value)}
+            />
+            <input
+              className={INPUT}
+              placeholder="@handle or email"
+              aria-label={`Referral ${i + 1} contact`}
+              value={r.contact}
+              onChange={(e) => setRow(i, 'contact', e.target.value)}
+            />
+          </div>
+        ))}
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <Button type="button" variant="outline" size="sm" className="h-9 px-3" disabled={isPending} onClick={submit}>
+          Add referrals
+        </Button>
+        {msg && <span className="text-xs text-muted-foreground">{msg}</span>}
+      </div>
+    </div>
+  )
+}
 
 function LeadRow({ lead, estadoLabels }: { lead: Lead; estadoLabels: Props['estadoLabels'] }) {
   const [isPending, startTransition] = useTransition()
@@ -148,6 +225,7 @@ function LeadRow({ lead, estadoLabels }: { lead: Lead; estadoLabels: Props['esta
             </div>
           </div>
         )}
+        {lead.estado === 'respondio' && <ReferralForm leadId={lead.id} />}
         {error && <p className="mt-2 text-xs text-destructive">{error}</p>}
       </td>
     </tr>

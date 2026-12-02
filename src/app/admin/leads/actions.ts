@@ -5,6 +5,8 @@ import { revalidatePath } from 'next/cache'
 import { requireAdmin } from '@/lib/admin'
 import { createServiceClient } from '@/lib/supabase/service'
 import { dedupe, parseLines } from '@/lib/leads/parse'
+import { parseCsvLeads } from '@/lib/recruiting/csv'
+import { leadKeys, mergeRawLeads, type RawLead } from '@/lib/recruiting/sources'
 import { SITE_URL } from '@/lib/site'
 import { normalizeHttpUrl } from '@/lib/url'
 import { LEAD_ESTADOS, type LeadEstado, type SignupSrc } from '@/types/database'
@@ -87,6 +89,112 @@ export async function importLeads(text: string): Promise<ImportResult> {
 
   revalidatePath('/admin/leads')
   return { error: null, added: fresh, duplicates, invalid }
+}
+
+// Every lead already in the DB, as identity keys, so an import never creates a
+// duplicate of one we have. Reads the four key columns for all leads.
+async function existingLeadKeys(
+  supabase: ReturnType<typeof createServiceClient>
+): Promise<Set<string>> {
+  const { data } = await supabase
+    .from('leads')
+    .select('contact_email, phone, website, instagram_handle')
+  const keys = new Set<string>()
+  for (const row of data ?? []) {
+    for (const k of leadKeys({ nombre: '', source: 'manual', ...row })) keys.add(k)
+  }
+  return keys
+}
+
+// Pasted CSV (header row + rows) becomes 'encontrado' leads. Pure text parsing:
+// nothing is fetched. Deduped against each other and against existing leads.
+export async function importCsvLeads(text: string): Promise<ImportResult> {
+  await requireAdmin()
+
+  const { leads, invalid } = parseCsvLeads(String(text ?? '').slice(0, MAX_IMPORT_CHARS))
+  if (leads.length === 0) {
+    return { error: 'No rows found. The first line must be a header with a Name column.', added: [], duplicates: [], invalid }
+  }
+
+  const supabase = createServiceClient()
+  const merged = mergeRawLeads(leads, await existingLeadKeys(supabase))
+  const duplicates = leads
+    .map((l) => l.nombre.trim())
+    .filter((name) => !merged.some((m) => m.nombre === name))
+
+  if (merged.length > 0) {
+    const { error } = await supabase.from('leads').insert(
+      merged.map((m) => ({
+        nombre: m.nombre,
+        instagram_handle: m.instagram_handle,
+        website: m.website,
+        contact_email: m.contact_email,
+        phone: m.phone,
+        zona: m.zona,
+        sources: m.sources,
+        fuente: 'csv',
+        prioridad: null,
+        estado: 'encontrado' as const,
+      }))
+    )
+    if (error) {
+      console.error('CSV lead import failed:', error)
+      return { error: "Couldn't import the leads. Try again.", added: [], duplicates, invalid }
+    }
+  }
+
+  revalidatePath('/admin/leads')
+  return { error: null, added: merged.map((m) => m.nombre), duplicates, invalid }
+}
+
+export type Referral = { nombre: string; instagram_handle?: string; contact_email?: string }
+
+// A replied lead names up to 2 people they'd refer; each becomes a new lead
+// linked back with referred_by. Deduped against existing leads.
+export async function addReferrals(
+  leadId: string,
+  referrals: Referral[]
+): Promise<{ error: string | null; added: number }> {
+  await requireAdmin()
+  if (!UUID_RE.test(leadId)) return { error: 'Invalid lead.', added: 0 }
+
+  const clean = (referrals ?? [])
+    .slice(0, 2)
+    .map((r): RawLead => ({
+      nombre: String(r?.nombre ?? '').trim(),
+      instagram_handle: r?.instagram_handle ?? null,
+      contact_email: r?.contact_email ?? null,
+      source: 'manual',
+    }))
+    .filter((r) => r.nombre)
+  if (clean.length === 0) return { error: 'Add at least one name.', added: 0 }
+
+  const supabase = createServiceClient()
+  const { data: lead } = await supabase.from('leads').select('id').eq('id', leadId).single()
+  if (!lead) return { error: 'Lead not found.', added: 0 }
+
+  const merged = mergeRawLeads(clean, await existingLeadKeys(supabase))
+  if (merged.length === 0) return { error: 'Those contacts are already leads.', added: 0 }
+
+  const { error } = await supabase.from('leads').insert(
+    merged.map((m) => ({
+      nombre: m.nombre,
+      instagram_handle: m.instagram_handle,
+      contact_email: m.contact_email,
+      sources: m.sources,
+      fuente: 'referido',
+      referred_by: leadId,
+      prioridad: null,
+      estado: 'encontrado' as const,
+    }))
+  )
+  if (error) {
+    console.error('Adding referrals failed:', error)
+    return { error: "Couldn't add the referrals. Try again.", added: 0 }
+  }
+
+  revalidatePath('/admin/leads')
+  return { error: null, added: merged.length }
 }
 
 const INVITE_DAYS = 14
