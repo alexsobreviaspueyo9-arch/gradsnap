@@ -36,7 +36,7 @@ export function AccountSidebar({
 
   return (
     <aside className="md:w-64 md:shrink-0">
-      <div className="rounded-2xl bg-[var(--dash-maroon)] p-4 text-white">
+      <div className="gs-sidebar rounded-2xl bg-[var(--dash-maroon)] p-4">
         <div className="flex items-center gap-3">
           {avatarUrl ? (
             <Image
@@ -57,7 +57,7 @@ export function AccountSidebar({
           <p className="min-w-0 truncate font-bold tracking-[-0.02em]">{name}</p>
         </div>
 
-        <p className="mt-6 px-2 text-xs font-medium uppercase tracking-[0.1em] text-[color:var(--dash-on-dark-2)]">
+        <p className="mt-6 px-2 text-xs font-medium uppercase tracking-[0.1em]">
           {roleLabel}
         </p>
         <nav
@@ -79,7 +79,7 @@ export function AccountSidebar({
                   'flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dash-orange)]',
                   active
                     ? 'bg-[var(--dash-orange)] text-[color:var(--dash-ink)]'
-                    : 'text-white hover:bg-white/10',
+                    : 'hover:bg-white/10',
                 )}
               >
                 <Icon className="size-4 shrink-0" aria-hidden />
@@ -103,7 +103,7 @@ export function AccountSidebar({
               'flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dash-orange)]',
               pathname.startsWith(settingsHref)
                 ? 'bg-[var(--dash-orange)] text-[color:var(--dash-ink)]'
-                : 'text-white hover:bg-white/10',
+                : 'hover:bg-white/10',
             )}
           >
             <Settings className="size-4 shrink-0" aria-hidden />
@@ -113,7 +113,7 @@ export function AccountSidebar({
           <form action={signOut}>
             <button
               type="submit"
-              className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium text-white/80 transition-colors duration-200 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dash-orange)]"
+              className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors duration-200 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dash-orange)]"
             >
               <LogOut className="size-4 shrink-0" aria-hidden />
               <span className="whitespace-nowrap">Sign out</span>
@@ -126,7 +126,7 @@ export function AccountSidebar({
             href="/photographer"
             className="mt-3 block rounded-xl bg-white/5 p-3 transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dash-orange)]"
           >
-            <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-[color:var(--dash-on-dark-2)]">
+            <span className="text-[11px] font-medium uppercase tracking-[0.1em]">
               Setup {setup!.percent}%
             </span>
             <span
