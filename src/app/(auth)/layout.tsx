@@ -21,7 +21,7 @@ export default function AuthLayout({
 
       <aside
         aria-label="About GradSnap"
-        className="hidden bg-[var(--ed-maroon-900)] text-white lg:flex lg:flex-col lg:justify-center lg:px-16 xl:px-24"
+        className="hidden bg-[var(--ed-maroon-700)] text-white lg:flex lg:flex-col lg:justify-center lg:px-16 xl:px-24"
       >
         <p className="max-w-[16ch] font-display text-5xl leading-[1.08] font-normal text-white">
           Pick a day in Blacksburg and book your <span className="gs-grad-text">graduation</span> photographer
