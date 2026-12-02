@@ -21,9 +21,12 @@ export default function AuthLayout({
 
       <aside
         aria-label="About GradSnap"
-        className="hidden bg-[var(--ed-maroon-700)] text-white lg:flex lg:flex-col lg:justify-center lg:px-16 xl:px-24"
+        className="gs-editorial hidden bg-[var(--ed-maroon-900)] text-[color:var(--ed-on-dark)] lg:flex lg:flex-col lg:justify-center lg:px-16 xl:px-24"
       >
-        <p className="max-w-[16ch] font-display text-5xl leading-[1.08] font-normal text-white">
+        <p
+          className="ed-display max-w-[16ch] text-[color:var(--ed-on-dark)]"
+          style={{ fontSize: 'clamp(2.25rem, 3.4vw, 3.5rem)' }}
+        >
           Pick a day in Blacksburg and book your <span className="gs-grad-text">graduation</span> photographer
         </p>
         <CalendarPreview className="mt-12 w-full max-w-[400px]" />
