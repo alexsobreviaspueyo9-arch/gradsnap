@@ -49,6 +49,15 @@ export type LeadEstado = (typeof LEAD_ESTADOS)[number]
 export const LEAD_SOURCES = ['web_search', 'csv', 'manual'] as const
 export type LeadSource = (typeof LEAD_SOURCES)[number]
 
+// Outreach drafts (section 3 messages).
+export const MESSAGE_CHANNELS = ['email', 'instagram'] as const
+export type MessageChannel = (typeof MESSAGE_CHANNELS)[number]
+export const MESSAGE_VARIANTS = ['A', 'B'] as const
+export type MessageVariant = (typeof MESSAGE_VARIANTS)[number]
+export const MESSAGE_STATUSES = ['draft', 'approved', 'sent', 'rejected'] as const
+export type MessageStatus = (typeof MESSAGE_STATUSES)[number]
+export type LeadMessage = Database['public']['Tables']['lead_messages']['Row']
+
 export type PhotographerProfileStatus = 'draft' | 'claimed'
 
 export type Database = {
@@ -596,6 +605,7 @@ export type Database = {
           skip: boolean
           created_at: string
           contacted_at: string | null
+          closed_at: string | null
         }
         Insert: {
           id?: string
@@ -620,6 +630,7 @@ export type Database = {
           skip?: boolean
           created_at?: string
           contacted_at?: string | null
+          closed_at?: string | null
         }
         Update: {
           id?: string
@@ -644,7 +655,77 @@ export type Database = {
           skip?: boolean
           created_at?: string
           contacted_at?: string | null
+          closed_at?: string | null
         }
+        Relationships: []
+      }
+      lead_messages: {
+        Row: {
+          id: string
+          lead_id: string
+          channel: MessageChannel
+          variant: MessageVariant
+          body: string
+          status: MessageStatus
+          follow_up_number: number
+          sent_at: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          lead_id: string
+          channel: MessageChannel
+          variant: MessageVariant
+          body: string
+          status?: MessageStatus
+          follow_up_number?: number
+          sent_at?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          lead_id?: string
+          channel?: MessageChannel
+          variant?: MessageVariant
+          body?: string
+          status?: MessageStatus
+          follow_up_number?: number
+          sent_at?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      recruiting_suppressions: {
+        Row: {
+          id: string
+          email: string | null
+          domain: string | null
+          handle: string | null
+          reason: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          email?: string | null
+          domain?: string | null
+          handle?: string | null
+          reason?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          email?: string | null
+          domain?: string | null
+          handle?: string | null
+          reason?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      recruiting_settings: {
+        Row: { id: boolean; daily_send_cap: number }
+        Insert: { id?: boolean; daily_send_cap?: number }
+        Update: { id?: boolean; daily_send_cap?: number }
         Relationships: []
       }
       photographer_packages: {

@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import { normalizeHttpUrl } from '@/lib/url'
 import { addReferrals, createDraftProfile, setLeadEstado, setLeadSkip } from '@/app/admin/leads/actions'
+import { generateDrafts, suppressLead } from '@/app/admin/leads/message-actions'
 import { LEAD_ESTADOS, type Lead, type LeadEstado } from '@/types/database'
 
 type Props = {
@@ -148,6 +149,24 @@ function LeadRow({ lead, estadoLabels }: { lead: Lead; estadoLabels: Props['esta
     })
   }
 
+  const canDraft = lead.estado !== 'no_contactar' && Boolean(lead.contact_email || lead.instagram_handle)
+
+  function makeDrafts() {
+    setError(null)
+    startTransition(async () => {
+      const result = await generateDrafts(lead.id)
+      setError(result.error ?? 'Drafts added to the approval queue above.')
+    })
+  }
+
+  function unsubscribe() {
+    setError(null)
+    startTransition(async () => {
+      const result = await suppressLead(lead.id)
+      if (result.error) setError(result.error)
+    })
+  }
+
   return (
     <tr className={cn('border-t align-top', lead.skip && 'opacity-60')}>
       <td className="px-4 py-3">
@@ -202,6 +221,11 @@ function LeadRow({ lead, estadoLabels }: { lead: Lead; estadoLabels: Props['esta
               </option>
             ))}
           </select>
+          {canDraft && (
+            <Button type="button" size="sm" className="h-9 px-3" disabled={isPending} onClick={makeDrafts}>
+              Generate drafts
+            </Button>
+          )}
           {lead.estado !== 'no_contactar' && (
             <Button
               type="button"
@@ -209,9 +233,9 @@ function LeadRow({ lead, estadoLabels }: { lead: Lead; estadoLabels: Props['esta
               size="sm"
               className="h-9 px-3 text-destructive hover:bg-destructive/10"
               disabled={isPending}
-              onClick={() => changeEstado('no_contactar')}
+              onClick={unsubscribe}
             >
-              Do not contact
+              Unsubscribe
             </Button>
           )}
           <Button type="button" variant="ghost" size="sm" className="h-9 px-3" disabled={isPending} onClick={toggleSkip}>
