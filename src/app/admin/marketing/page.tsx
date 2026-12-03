@@ -1,18 +1,97 @@
+import Link from 'next/link'
 import type { Metadata } from 'next'
 import { requireAdmin } from '@/lib/admin'
+import { createServiceClient } from '@/lib/supabase/service'
+import { cn } from '@/lib/utils'
 import { PageHeader } from '@/components/dashboard/page-header'
+import { MarketingBoard } from '@/components/admin/marketing-board'
+import { MarketingFormulas } from '@/components/admin/marketing-formulas'
+import { AUDIENCE_BRIEFS } from '@/lib/marketing/audiences'
+import { MARKETING_AUDIENCES, type MarketingAudience, type MarketingStatus } from '@/types/database'
+import type { MarketingPost, MarketingFormula } from '@/lib/marketing/types'
 
 export const metadata: Metadata = { title: 'Marketing · GradSnap admin' }
 
-export default async function AdminMarketingPage() {
+const STATUSES: MarketingStatus[] = ['draft', 'approved', 'rejected', 'posted']
+
+export default async function AdminMarketingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ audience?: string; status?: string }>
+}) {
   await requireAdmin()
+
+  const { audience: audienceParam, status: statusParam } = await searchParams
+  const audience = (MARKETING_AUDIENCES.find((a) => a === audienceParam) ?? 'seniors') as MarketingAudience
+  const status = STATUSES.find((s) => s === statusParam) ?? null
+
+  const service = createServiceClient()
+  let query = service.from('marketing_posts').select('*').eq('audience', audience)
+  if (status) query = query.eq('status', status)
+  const { data: posts, error } = await query.order('week').order('created_at')
+  const { data: formulas } = await service.from('marketing_formulas').select('*').order('created_at')
+
+  const audienceTabs = MARKETING_AUDIENCES.map((a) => ({ value: a, label: AUDIENCE_BRIEFS[a].label }))
+  const statusTabs = [{ value: null, label: 'All' }, ...STATUSES.map((s) => ({ value: s, label: s }))]
+  const hrefFor = (a: MarketingAudience, s: MarketingStatus | null) =>
+    `/admin/marketing?audience=${a}${s ? `&status=${s}` : ''}`
 
   return (
     <>
       <PageHeader title="Marketing" description="Draft a content calendar per audience. Nothing is ever published or sent." />
-      <p className="rounded-[var(--radius-card)] border border-border bg-card p-10 text-center text-sm text-muted-foreground">
-        Marketing agent coming online.
-      </p>
+
+      <nav aria-label="Audience" className="gs-scrollbar-none -mx-4 mb-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+        <ul className="inline-flex gap-1 rounded-xl bg-muted p-1">
+          {audienceTabs.map((tab) => {
+            const isActive = tab.value === audience
+            return (
+              <li key={tab.value}>
+                <Link
+                  href={hrefFor(tab.value, status)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={cn(
+                    'flex h-11 shrink-0 items-center rounded-[10px] px-4 text-sm font-medium whitespace-nowrap transition-colors',
+                    isActive ? 'bg-card text-foreground ring-1 ring-border' : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  {tab.label}
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      </nav>
+
+      <nav aria-label="Status filter" className="gs-scrollbar-none -mx-4 mb-6 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+        <ul className="inline-flex gap-1 rounded-xl bg-muted p-1">
+          {statusTabs.map((tab) => {
+            const isActive = tab.value === status
+            return (
+              <li key={tab.label}>
+                <Link
+                  href={hrefFor(audience, tab.value)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={cn(
+                    'flex h-11 shrink-0 items-center rounded-[10px] px-4 text-sm font-medium whitespace-nowrap transition-colors',
+                    isActive ? 'bg-card text-foreground ring-1 ring-border' : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  {tab.label}
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      </nav>
+
+      {error && (
+        <p className="mb-6 rounded-[var(--radius-card)] border border-border bg-card p-4 text-sm text-destructive">
+          Couldn&apos;t load marketing posts. Check that the migration has been run.
+        </p>
+      )}
+
+      <MarketingBoard audience={audience} posts={(posts as MarketingPost[]) ?? []} />
+      <MarketingFormulas formulas={(formulas as MarketingFormula[]) ?? []} />
     </>
   )
 }

@@ -1,0 +1,239 @@
+'use client'
+
+import { useState, useTransition } from 'react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { Label } from '@/components/ui/label'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Badge } from '@/components/ui/badge'
+import { canApprove } from '@/lib/marketing/posts'
+import {
+  generateCalendar,
+  approvePost,
+  rejectPost,
+  editPost,
+  setConsent,
+  markPosted,
+} from '@/app/admin/marketing/actions'
+import type { MarketingAudience } from '@/types/database'
+import type { MarketingPost } from '@/lib/marketing/types'
+
+const STATUS_TONE: Record<string, string> = {
+  draft: 'bg-muted text-foreground',
+  approved: 'bg-accent text-accent-foreground',
+  rejected: 'bg-muted text-muted-foreground',
+  posted: 'bg-accent text-accent-foreground',
+}
+
+export function MarketingBoard({ audience, posts }: { audience: MarketingAudience; posts: MarketingPost[] }) {
+  const [isPending, startTransition] = useTransition()
+  const [message, setMessage] = useState<string | null>(null)
+  const draftCount = posts.filter((p) => p.status === 'draft').length
+
+  function handleGenerate() {
+    if (draftCount > 0 && !window.confirm(`There are ${draftCount} drafts for this audience. Generate 8 more weeks?`)) {
+      return
+    }
+    setMessage(null)
+    startTransition(async () => {
+      const res = await generateCalendar(audience, 8)
+      setMessage(
+        res.ok
+          ? `Created ${res.created} posts${res.flagged ? `, ${res.flagged} flagged for review` : ''}.`
+          : (res.error ?? 'Generation failed.')
+      )
+    })
+  }
+
+  const weeks = [...new Set(posts.map((p) => p.week))].sort((a, b) => a - b)
+
+  return (
+    <section className="space-y-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="button" onClick={handleGenerate} disabled={isPending} className="h-11 px-5">
+          {isPending ? 'Generating…' : 'Generate 8 weeks'}
+        </Button>
+        {message && <p className="text-sm text-muted-foreground">{message}</p>}
+      </div>
+
+      {posts.length === 0 ? (
+        <p className="rounded-[var(--radius-card)] border border-border bg-card p-10 text-center text-sm text-muted-foreground">
+          No posts yet. Generate a calendar to begin.
+        </p>
+      ) : (
+        <div className="space-y-8">
+          {weeks.map((week) => (
+            <div key={week}>
+              <h3 className="mb-3 text-lg font-bold tracking-[-0.03em]">
+                Week {week} <span className="text-muted-foreground tabular-nums">({posts.filter((p) => p.week === week).length})</span>
+              </h3>
+              <div className="space-y-4">
+                {posts.filter((p) => p.week === week).map((post) => (
+                  <PostCard key={post.id} post={post} />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+
+function PostCard({ post }: { post: MarketingPost }) {
+  const [isPending, startTransition] = useTransition()
+  const [editing, setEditing] = useState(false)
+  const [note, setNote] = useState<string | null>(null)
+  const [consent, setConsentState] = useState(post.consent_confirmed)
+
+  const [caption, setCaption] = useState(post.caption ?? '')
+  const [hashtags, setHashtags] = useState((post.hashtags ?? []).join(' '))
+  const [script, setScript] = useState(post.script ?? '')
+  const [shotList, setShotList] = useState(post.shot_list ?? '')
+  const [targetNote, setTargetNote] = useState(post.target_note ?? '')
+  const [assetNote, setAssetNote] = useState(post.asset_note ?? '')
+
+  const approveGate = canApprove({ flagged: post.flagged, asset_note: assetNote || null, consent_confirmed: consent })
+
+  function run(fn: () => Promise<{ ok: boolean; error?: string }>, okMsg?: string) {
+    setNote(null)
+    startTransition(async () => {
+      const res = await fn()
+      setNote(res.ok ? (okMsg ?? null) : (res.error ?? 'Something went wrong.'))
+    })
+  }
+
+  function handleCopy() {
+    const text = [post.caption, (post.hashtags ?? []).join(' '), post.script ?? '', post.utm_url ?? ''].filter(Boolean).join('\n\n')
+    void navigator.clipboard.writeText(text)
+    setNote('Copied.')
+  }
+
+  function handleSaveEdit() {
+    run(
+      () =>
+        editPost(post.id, {
+          caption,
+          hashtags: hashtags.split(/\s+/).filter(Boolean),
+          script: script || null,
+          shot_list: shotList || null,
+          target_note: targetNote || null,
+          asset_note: assetNote || null,
+        }),
+      'Saved.'
+    )
+    setEditing(false)
+  }
+
+  return (
+    <article className="rounded-[var(--radius-card)] border border-border bg-card p-5">
+      <header className="flex flex-wrap items-center gap-2 text-sm">
+        <Badge className={STATUS_TONE[post.status]}>{post.status}</Badge>
+        <span className="font-semibold">{post.channel}</span>
+        <span className="text-muted-foreground">· {post.format}</span>
+        {post.scheduled_for && <span className="text-muted-foreground">· {post.scheduled_for}</span>}
+        {post.target_note && <span className="text-muted-foreground">· {post.target_note}</span>}
+      </header>
+
+      {post.flagged && (
+        <p className="mt-3 rounded-[var(--radius-control)] bg-muted p-3 text-sm text-destructive">Flagged: {post.flagged}</p>
+      )}
+
+      {editing ? (
+        <div className="mt-4 space-y-3">
+          <div>
+            <Label htmlFor={`caption-${post.id}`}>Caption</Label>
+            <Textarea id={`caption-${post.id}`} value={caption} onChange={(e) => setCaption(e.target.value)} rows={3} />
+          </div>
+          <div>
+            <Label htmlFor={`hashtags-${post.id}`}>Hashtags (space-separated)</Label>
+            <Input id={`hashtags-${post.id}`} value={hashtags} onChange={(e) => setHashtags(e.target.value)} />
+          </div>
+          <div>
+            <Label htmlFor={`script-${post.id}`}>Script</Label>
+            <Textarea id={`script-${post.id}`} value={script} onChange={(e) => setScript(e.target.value)} rows={3} />
+          </div>
+          <div>
+            <Label htmlFor={`shot-${post.id}`}>Shot list</Label>
+            <Textarea id={`shot-${post.id}`} value={shotList} onChange={(e) => setShotList(e.target.value)} rows={2} />
+          </div>
+          <div>
+            <Label htmlFor={`target-${post.id}`}>Target note</Label>
+            <Input id={`target-${post.id}`} value={targetNote} onChange={(e) => setTargetNote(e.target.value)} />
+          </div>
+          <div>
+            <Label htmlFor={`asset-${post.id}`}>Asset note</Label>
+            <Input id={`asset-${post.id}`} value={assetNote} onChange={(e) => setAssetNote(e.target.value)} />
+          </div>
+          <div className="flex gap-2">
+            <Button type="button" onClick={handleSaveEdit} disabled={isPending} className="h-11 px-4">Save</Button>
+            <Button type="button" variant="secondary" onClick={() => setEditing(false)} className="h-11 px-4">Cancel</Button>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-3 space-y-2 text-sm">
+          <p className="whitespace-pre-wrap">{post.caption}</p>
+          {(post.hashtags ?? []).length > 0 && <p className="text-muted-foreground">{(post.hashtags ?? []).join(' ')}</p>}
+          {post.script && <p className="whitespace-pre-wrap border-t border-border pt-2"><span className="font-semibold">Script:</span> {post.script}</p>}
+          {post.shot_list && <p className="whitespace-pre-wrap"><span className="font-semibold">Shot list:</span> {post.shot_list}</p>}
+          {post.asset_note && <p><span className="font-semibold">Asset:</span> {post.asset_note}</p>}
+          {post.utm_url && (
+            <a href={post.utm_url} target="_blank" rel="noopener noreferrer" className="inline-block font-semibold text-foreground underline underline-offset-4">
+              Tracked link
+            </a>
+          )}
+          {post.posted_url && (
+            <a href={post.posted_url} target="_blank" rel="noopener noreferrer" className="block text-muted-foreground underline underline-offset-4">
+              Posted: {post.posted_url}
+            </a>
+          )}
+        </div>
+      )}
+
+      {(assetNote || post.asset_note) && (
+        <label className="mt-4 flex items-center gap-2 text-sm">
+          <Checkbox
+            checked={consent}
+            onCheckedChange={(v) => {
+              const next = v === true
+              setConsentState(next)
+              run(() => setConsent(post.id, next).then((r) => ({ ok: r.ok })))
+            }}
+          />
+          Consent confirmed for the people/asset shown
+        </label>
+      )}
+
+      {!editing && (
+        <footer className="mt-4 flex flex-wrap gap-2">
+          <Button
+            type="button"
+            onClick={() => run(() => approvePost(post.id), 'Approved.')}
+            disabled={isPending || post.status === 'approved' || !approveGate.ok}
+            className="h-11 px-4"
+          >
+            Approve
+          </Button>
+          <Button type="button" variant="secondary" onClick={() => setEditing(true)} className="h-11 px-4">Edit</Button>
+          <Button type="button" variant="secondary" onClick={() => run(() => rejectPost(post.id).then((r) => ({ ok: r.ok })), 'Rejected.')} disabled={isPending} className="h-11 px-4">Reject</Button>
+          <Button type="button" variant="secondary" onClick={handleCopy} className="h-11 px-4">Copy</Button>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              const url = window.prompt('Posted URL (optional):') ?? ''
+              run(() => markPosted(post.id, url).then((r) => ({ ok: r.ok })), 'Marked posted.')
+            }}
+            disabled={isPending}
+            className="h-11 px-4"
+          >
+            Mark posted
+          </Button>
+        </footer>
+      )}
+
+      {note && <p className="mt-3 text-sm text-muted-foreground">{note}</p>}
+    </article>
+  )
+}
