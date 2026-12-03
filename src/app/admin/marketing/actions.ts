@@ -1,0 +1,262 @@
+'use server'
+
+import { randomUUID } from 'node:crypto'
+import { revalidatePath } from 'next/cache'
+import { z } from 'zod'
+import { requireAdmin } from '@/lib/admin'
+import { createServiceClient } from '@/lib/supabase/service'
+import { SITE_URL } from '@/lib/site'
+import { isModelEnabled, calendarWithModel } from '@/lib/marketing/model'
+import { MARKETING_SYSTEM, buildCalendarUserPrompt, extractJson } from '@/lib/marketing/prompt'
+import { AUDIENCE_BRIEFS } from '@/lib/marketing/audiences'
+import {
+  generatedCalendarSchema,
+  validatePost,
+  checkOriginality,
+  buildUtmUrl,
+  canApprove,
+  type GeneratedPost,
+} from '@/lib/marketing/posts'
+import { MARKETING_AUDIENCES, type MarketingAudience } from '@/types/database'
+import type { MarketingFormula } from '@/lib/marketing/types'
+
+type Result = { ok: boolean; error?: string; created?: number; flagged?: number }
+
+const audienceSchema = z.enum(MARKETING_AUDIENCES as unknown as [MarketingAudience, ...MarketingAudience[]])
+
+function nyToday(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date())
+}
+
+// Build one DB row from a validated generated piece. utm_url needs the id, so we
+// mint it here (one insert, no follow-up update). status always starts 'draft'.
+function toRow(post: GeneratedPost, audience: MarketingAudience, formulaId: string | null, flagged: string | null) {
+  const id = randomUUID()
+  return {
+    id,
+    audience,
+    channel: post.channel,
+    format: post.format,
+    formula_id: formulaId,
+    week: post.week,
+    scheduled_for: post.scheduled_for ?? null,
+    caption: post.caption,
+    hashtags: post.hashtags ?? [],
+    script: post.script ?? null,
+    shot_list: post.shot_list ?? null,
+    target_note: post.target_note ?? null,
+    asset_note: post.asset_note ?? null,
+    consent_confirmed: false,
+    utm_url: buildUtmUrl(SITE_URL, post.channel, audience, id),
+    status: 'draft' as const,
+    flagged,
+  }
+}
+
+// One validation+originality pass for a piece. Returns the fail reasons (empty = ok).
+function screen(post: GeneratedPost, sourceNotes: string[]): string[] {
+  const v = validatePost(post)
+  const o = checkOriginality(post.script, sourceNotes)
+  return [...v.reasons, ...o.reasons]
+}
+
+export async function generateCalendar(audience: MarketingAudience, weeks = 8): Promise<Result> {
+  await requireAdmin()
+  const parsedAudience = audienceSchema.safeParse(audience)
+  if (!parsedAudience.success) return { ok: false, error: 'Unknown audience.' }
+  if (!isModelEnabled()) return { ok: false, error: 'Set ANTHROPIC_API_KEY to generate a calendar.' }
+
+  const service = createServiceClient()
+  const { data: formulas } = await service.from('marketing_formulas').select('*').eq('active', true)
+  const active: MarketingFormula[] = formulas ?? []
+  const formulaIdByName = new Map(active.map((f) => [f.name, f.id]))
+  const sourceNotes = active.map((f) => f.source_note ?? '').filter(Boolean)
+  const brief = AUDIENCE_BRIEFS[parsedAudience.data]
+
+  const user = buildCalendarUserPrompt({
+    audienceLabel: brief.label,
+    brief,
+    formulas: active,
+    weeks,
+    today: nyToday(),
+  })
+
+  const raw = await calendarWithModel(MARKETING_SYSTEM, user)
+  if (!raw) return { ok: false, error: 'The model did not return a calendar. Try again.' }
+
+  let posts: GeneratedPost[]
+  try {
+    const parsed = generatedCalendarSchema.safeParse(JSON.parse(extractJson(raw)))
+    if (!parsed.success) return { ok: false, error: 'The generated calendar was not valid. Try again.' }
+    posts = parsed.data.posts
+  } catch {
+    return { ok: false, error: 'Could not read the generated calendar. Try again.' }
+  }
+
+  const rows: ReturnType<typeof toRow>[] = []
+  let flaggedCount = 0
+  for (const post of posts) {
+    let piece = post
+    let reasons = screen(piece, sourceNotes)
+
+    // On failure, regenerate this one piece once; else save it flagged.
+    if (reasons.length > 0) {
+      const retry = await regeneratePiece(piece, parsedAudience.data, active, user)
+      if (retry) {
+        const retryReasons = screen(retry, sourceNotes)
+        if (retryReasons.length === 0) {
+          piece = retry
+          reasons = []
+        }
+      }
+    }
+
+    const formulaId = piece.formula_name ? (formulaIdByName.get(piece.formula_name) ?? null) : null
+    const flagged = reasons.length > 0 ? reasons.join(', ') : null
+    if (flagged) flaggedCount += 1
+    rows.push(toRow(piece, parsedAudience.data, formulaId, flagged))
+  }
+
+  const { error } = await service.from('marketing_posts').insert(rows)
+  if (error) {
+    console.error('Inserting marketing posts failed:', error.message)
+    return { ok: false, error: 'Could not save the calendar.' }
+  }
+
+  revalidatePath('/admin/marketing')
+  return { ok: true, created: rows.length, flagged: flaggedCount }
+}
+
+// Ask the model for a single replacement piece for the same audience.
+async function regeneratePiece(
+  piece: GeneratedPost,
+  audience: MarketingAudience,
+  active: MarketingFormula[],
+  baseUser: string
+): Promise<GeneratedPost | null> {
+  const brief = AUDIENCE_BRIEFS[audience]
+  void active
+  const user = [
+    baseUser,
+    '',
+    `Regenerate exactly ONE replacement post for week ${piece.week} on ${piece.channel} (${piece.format}).`,
+    'It failed the content rules; write a compliant original replacement. Return {"posts": [ <one post> ]}.',
+    `Keep the tone: ${brief.tone}.`,
+  ].join('\n')
+  const raw = await calendarWithModel(MARKETING_SYSTEM, user, 1500)
+  if (!raw) return null
+  try {
+    const parsed = generatedCalendarSchema.safeParse(JSON.parse(extractJson(raw)))
+    return parsed.success ? (parsed.data.posts[0] ?? null) : null
+  } catch {
+    return null
+  }
+}
+
+// ---- Post actions ---------------------------------------------------------
+
+export async function approvePost(id: string): Promise<{ ok: boolean; error?: string }> {
+  await requireAdmin()
+  const service = createServiceClient()
+  const { data: post } = await service
+    .from('marketing_posts')
+    .select('flagged, asset_note, consent_confirmed')
+    .eq('id', id)
+    .maybeSingle()
+  if (!post) return { ok: false, error: 'Post not found.' }
+  const gate = canApprove(post)
+  if (!gate.ok) {
+    return {
+      ok: false,
+      error: gate.reason === 'flagged' ? 'Resolve the flag before approving.' : 'Confirm consent for the asset before approving.',
+    }
+  }
+  const { error } = await service.from('marketing_posts').update({ status: 'approved' }).eq('id', id)
+  if (error) return { ok: false, error: 'Could not approve the post.' }
+  revalidatePath('/admin/marketing')
+  return { ok: true }
+}
+
+export async function rejectPost(id: string): Promise<{ ok: boolean }> {
+  await requireAdmin()
+  await createServiceClient().from('marketing_posts').update({ status: 'rejected' }).eq('id', id)
+  revalidatePath('/admin/marketing')
+  return { ok: true }
+}
+
+const editSchema = z.object({
+  caption: z.string().min(1).max(4000),
+  hashtags: z.array(z.string().max(60)).max(30),
+  script: z.string().max(8000).nullable(),
+  shot_list: z.string().max(8000).nullable(),
+  target_note: z.string().max(400).nullable(),
+  asset_note: z.string().max(400).nullable(),
+})
+
+export async function editPost(id: string, input: unknown): Promise<{ ok: boolean; error?: string }> {
+  await requireAdmin()
+  const parsed = editSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: 'Invalid edit.' }
+  const { error } = await createServiceClient().from('marketing_posts').update(parsed.data).eq('id', id)
+  if (error) return { ok: false, error: 'Could not save the edit.' }
+  revalidatePath('/admin/marketing')
+  return { ok: true }
+}
+
+export async function setConsent(id: string, confirmed: boolean): Promise<{ ok: boolean }> {
+  await requireAdmin()
+  await createServiceClient().from('marketing_posts').update({ consent_confirmed: confirmed }).eq('id', id)
+  revalidatePath('/admin/marketing')
+  return { ok: true }
+}
+
+export async function markPosted(id: string, postedUrl: string | null): Promise<{ ok: boolean }> {
+  await requireAdmin()
+  const url = (postedUrl ?? '').trim()
+  await createServiceClient()
+    .from('marketing_posts')
+    .update({ status: 'posted', posted_url: url || null })
+    .eq('id', id)
+  revalidatePath('/admin/marketing')
+  return { ok: true }
+}
+
+// ---- Formula actions ------------------------------------------------------
+
+const formulaSchema = z.object({
+  name: z.string().min(1).max(120),
+  hook_type: z.string().min(1).max(60),
+  beats: z.array(z.string().max(200)).max(12),
+  duration_s: z.number().int().min(1).max(600).nullable(),
+  text_style: z.string().max(120).nullable(),
+  cta: z.string().max(200).nullable(),
+  audiences: z.array(z.enum(MARKETING_AUDIENCES as unknown as [MarketingAudience, ...MarketingAudience[]])).max(4),
+  source_note: z.string().max(600).nullable(),
+})
+
+export async function createFormula(input: unknown): Promise<{ ok: boolean; error?: string }> {
+  await requireAdmin()
+  const parsed = formulaSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: 'Invalid formula.' }
+  const { error } = await createServiceClient().from('marketing_formulas').insert(parsed.data)
+  if (error) return { ok: false, error: error.message.includes('duplicate') ? 'A formula with that name exists.' : 'Could not save.' }
+  revalidatePath('/admin/marketing')
+  return { ok: true }
+}
+
+export async function updateFormula(id: string, input: unknown): Promise<{ ok: boolean; error?: string }> {
+  await requireAdmin()
+  const parsed = formulaSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: 'Invalid formula.' }
+  const { error } = await createServiceClient().from('marketing_formulas').update(parsed.data).eq('id', id)
+  if (error) return { ok: false, error: 'Could not save.' }
+  revalidatePath('/admin/marketing')
+  return { ok: true }
+}
+
+export async function setFormulaActive(id: string, active: boolean): Promise<{ ok: boolean }> {
+  await requireAdmin()
+  await createServiceClient().from('marketing_formulas').update({ active }).eq('id', id)
+  revalidatePath('/admin/marketing')
+  return { ok: true }
+}
