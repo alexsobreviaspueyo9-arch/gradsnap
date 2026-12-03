@@ -1,0 +1,416 @@
+[
+ {
+  "audience": "seniors",
+  "channel": "instagram",
+  "format": "carousel",
+  "formula": null,
+  "week": 1,
+  "scheduled_for": "2026-12-07",
+  "caption": "Hi, we're GradSnap. We're building a way for Virginia Tech seniors to book a local photographer for graduation photos at the campus spots you actually want. More soon. Follow along.",
+  "hashtags": [
+   "#virginiatech",
+   "#vtgrad",
+   "#gradphotos"
+  ],
+  "script": "Slide 1: 'Graduation photos, at your favorite campus spot.' Slide 2: 'Local photographers. You pick the spot and the time.' Slide 3: 'Coming this spring. Follow for the launch.'",
+  "shot_list": "3 simple slides, maroon and orange brand colors, no photos of people. Use a real campus photo you took yourself as the background of slide 1.",
+  "target_note": "Account intro post. Do not name the opening date.",
+  "asset_note": "Own campus photo taken by Alex"
+ },
+ {
+  "audience": "seniors",
+  "channel": "instagram",
+  "format": "reel",
+  "formula": "Street interview: favorite photo spot",
+  "week": 1,
+  "scheduled_for": "2026-12-09",
+  "caption": "We asked five VT seniors: where's your favorite spot on campus for a grad photo? Which one are you picking? Follow us, we're launching grad photo bookings this spring.",
+  "hashtags": [
+   "#virginiatech",
+   "#vtgrad",
+   "#gradphotos"
+  ],
+  "script": "Hook text on screen: 'Five seniors. One question.' Each person answers in about 6 seconds, show the spot as b-roll. End card: 'Your spot? Tell us in the comments.' CTA: follow.",
+  "shot_list": "Film short answers in finals week when students are on campus, vertical, steady, good audio. B-roll of each named spot. Ask each person on camera: 'OK if we post this on GradSnap's Instagram?' and keep the clip with their yes. No minors. Also post on TikTok with a shorter caption.",
+  "target_note": "Cross-post to TikTok.",
+  "asset_note": "Filmed senior interviews with on-camera consent, plus campus b-roll"
+ },
+ {
+  "audience": "seniors",
+  "channel": "instagram",
+  "format": "story",
+  "formula": null,
+  "week": 1,
+  "scheduled_for": "2026-12-11",
+  "caption": "Seniors: what's the one photo you NEED before May?",
+  "hashtags": [
+   "#virginiatech",
+   "#vtgrad",
+   "#gradphotos"
+  ],
+  "script": "Poll sticker: 'Friends / Family / Solo / All of the above'.",
+  "shot_list": "Plain brand background or a campus photo. Reply to answers manually from the account.",
+  "target_note": null,
+  "asset_note": "Brand graphic or own campus photo, no people"
+ },
+ {
+  "audience": "seniors",
+  "channel": "instagram",
+  "format": "reel",
+  "formula": "Countdown to May 14",
+  "week": 2,
+  "scheduled_for": "2026-12-15",
+  "caption": "150 days until University Commencement on May 14. Plenty of time, until it isn't. Follow for grad photo planning.",
+  "hashtags": [
+   "#virginiatech",
+   "#vtgrad",
+   "#classof2027"
+  ],
+  "script": "Hook: '150 days.' Counter ticks down to 'May 14'. Then: 'Start planning your grad photos.' CTA follow.",
+  "shot_list": "Motion graphics only, no filming needed. Maroon and orange. Pre-batch before finals.",
+  "target_note": "Verify: Dec 15 to May 14 is 150 days.",
+  "asset_note": "Brand motion graphic, no footage"
+ },
+ {
+  "audience": "seniors",
+  "channel": "instagram",
+  "format": "story",
+  "formula": null,
+  "week": 2,
+  "scheduled_for": "2026-12-18",
+  "caption": "Congratulations to everyone graduating from Virginia Tech today. Spring seniors, you're next.",
+  "hashtags": [
+   "#virginiatech",
+   "#vtgrad",
+   "#gradphotos"
+  ],
+  "script": "Single graphic: 'Congrats, December grads.' No claims about GradSnap.",
+  "shot_list": "Brand graphic, no people.",
+  "target_note": "Fall commencement day.",
+  "asset_note": "Brand graphic, no people"
+ },
+ {
+  "audience": "seniors",
+  "channel": "instagram",
+  "format": "carousel",
+  "formula": null,
+  "week": 2,
+  "scheduled_for": "2026-12-20",
+  "caption": "Where would you take your grad photos? 3 campus spots seniors love: War Memorial Court, the Drillfield, Burruss Hall. Which is yours? (More spots soon.)",
+  "hashtags": [
+   "#virginiatech",
+   "#vtgrad",
+   "#gradphotos"
+  ],
+  "script": "Slide per spot with one line on why it works (light, background, space for groups). Final slide: 'Pick your spot. Follow for launch.'",
+  "shot_list": "Use photos of the spots you take yourself, with no identifiable people.",
+  "target_note": null,
+  "asset_note": "Own photos of the locations taken by Alex, no people"
+ },
+ {
+  "audience": "seniors",
+  "channel": "instagram",
+  "format": "reel",
+  "formula": "What not to do in your grad photos",
+  "week": 3,
+  "scheduled_for": "2026-12-23",
+  "caption": "What NOT to do in your grad photos: 1) Wait until April to book. 2) Shoot at noon in full sun. 3) Skip the group shot. Save this for later.",
+  "hashtags": [
+   "#virginiatech",
+   "#vtgrad",
+   "#gradphotos"
+  ],
+  "script": "Hook: '3 grad photo mistakes.' Three on-screen tips with b-roll, 4 seconds each. CTA: save and follow.",
+  "shot_list": "Text-led with campus b-roll you filmed yourself. No people needed.",
+  "target_note": "Tips are general advice; do not claim photographer authority.",
+  "asset_note": "Own campus b-roll, no people"
+ },
+ {
+  "audience": "seniors",
+  "channel": "instagram",
+  "format": "story",
+  "formula": "Countdown to May 14",
+  "week": 3,
+  "scheduled_for": "2026-12-26",
+  "caption": "About 20 weeks until commencement. Start your list.",
+  "hashtags": [
+   "#virginiatech",
+   "#vtgrad",
+   "#gradphotos"
+  ],
+  "script": "Countdown sticker to May 14 plus text: 'Photo spots, friends, family. What's on your list?'",
+  "shot_list": "Brand graphic.",
+  "target_note": null,
+  "asset_note": "Brand graphic, no people"
+ },
+ {
+  "audience": "seniors",
+  "channel": "instagram",
+  "format": "reel",
+  "formula": "App demo: book in two minutes",
+  "week": 4,
+  "scheduled_for": "2026-12-29",
+  "caption": "A sneak peek at how booking a grad photographer on GradSnap will work. Pick a spot, pick a time, done. Still in preview.",
+  "hashtags": [
+   "#virginiatech",
+   "#vtgrad",
+   "#gradphotos"
+  ],
+  "script": "Screen recording of the preview app: choose time, see photographers, book. Voiceover or text: 'Pick a spot. Pick a time. Done.' Label 'Preview'.",
+  "shot_list": "Record the real app screens on your phone or screen capture. Hide any private data.",
+  "target_note": "Say 'preview'. Do not promise a date beyond late February.",
+  "asset_note": "Own screen recording of the GradSnap preview app"
+ },
+ {
+  "audience": "seniors",
+  "channel": "instagram",
+  "format": "story",
+  "formula": null,
+  "week": 4,
+  "scheduled_for": "2026-12-31",
+  "caption": "New year, grad year. What's your goal for 2027?",
+  "hashtags": [
+   "#virginiatech",
+   "#vtgrad",
+   "#gradphotos"
+  ],
+  "script": "Poll or question sticker: 'Graduate / Get a job / Travel / All of it'.",
+  "shot_list": "Brand graphic.",
+  "target_note": null,
+  "asset_note": "Brand graphic, no people"
+ },
+ {
+  "audience": "seniors",
+  "channel": "instagram",
+  "format": "reel",
+  "formula": "Countdown to May 14",
+  "week": 4,
+  "scheduled_for": "2027-01-02",
+  "caption": "New year's resolution for seniors: book the grad photos early. Follow us for the launch.",
+  "hashtags": [
+   "#virginiatech",
+   "#vtgrad",
+   "#gradphotos"
+  ],
+  "script": "Hook: 'Resolution: no stress.' Three steps: spot, friends, photographer. CTA follow.",
+  "shot_list": "Text-led motion graphics.",
+  "target_note": null,
+  "asset_note": "Brand motion graphic, no footage"
+ },
+ {
+  "audience": "seniors",
+  "channel": "instagram",
+  "format": "post",
+  "formula": null,
+  "week": 5,
+  "scheduled_for": "2027-01-05",
+  "caption": "The GradSnap waitlist is open. Join it to hear first when bookings open. Link in bio.",
+  "hashtags": [
+   "#virginiatech",
+   "#vtgrad",
+   "#classof2027"
+  ],
+  "script": "Single graphic: 'Join the waitlist.'",
+  "shot_list": "Brand graphic with the waitlist link in bio.",
+  "target_note": "Publish only once the waitlist page is live and the link in bio works.",
+  "asset_note": "Brand graphic, no people"
+ },
+ {
+  "audience": "seniors",
+  "channel": "instagram",
+  "format": "reel",
+  "formula": "Price-guessing game",
+  "week": 5,
+  "scheduled_for": "2027-01-07",
+  "caption": "We asked people to guess what a grad photo session costs. The real answer: photographers set their own price, and you see one all-in price before you book. Join the waitlist (link in bio).",
+  "hashtags": [
+   "#virginiatech",
+   "#vtgrad",
+   "#gradphotos"
+  ],
+  "script": "Hook: 'Guess the price.' A few people guess, then on-screen text: 'Photographers set their own price. You see it upfront.' Do not state a price number unless a real photographer price is confirmed.",
+  "shot_list": "Film with friends or family if campus is quiet. Keep guesses real. Ask each person on camera: 'OK if we post this on GradSnap's Instagram?' and keep the clip with their yes. No minors.",
+  "target_note": "Do not quote prices not yet set by real photographers.",
+  "asset_note": "Filmed price-guess clips with on-camera consent"
+ },
+ {
+  "audience": "seniors",
+  "channel": "instagram",
+  "format": "story",
+  "formula": null,
+  "week": 5,
+  "scheduled_for": "2027-01-09",
+  "caption": "Dream grad photo spot? Vote.",
+  "hashtags": [
+   "#virginiatech",
+   "#vtgrad",
+   "#gradphotos"
+  ],
+  "script": "Poll: 'War Memorial Court / Drillfield / Burruss Hall / Other'.",
+  "shot_list": "Brand graphic.",
+  "target_note": null,
+  "asset_note": "Brand graphic, no people"
+ },
+ {
+  "audience": "seniors",
+  "channel": "instagram",
+  "format": "reel",
+  "formula": "What not to do in your grad photos",
+  "week": 6,
+  "scheduled_for": "2027-01-12",
+  "caption": "Grad photo mistake: bringing no plan for the group shot. Decide who is in it before the day. Waitlist link in bio.",
+  "hashtags": [
+   "#virginiatech",
+   "#vtgrad",
+   "#gradphotos"
+  ],
+  "script": "Hook: 'The group shot problem.' Show the fix in 3 steps with text. Optional: a photographer says one tip on camera.",
+  "shot_list": "Text-led, or film a photographer tip only with their on-camera approval of the clip.",
+  "target_note": "If a photographer appears, get written permission and let them review the clip.",
+  "asset_note": "Text-led graphic; any photographer clip filmed with on-camera consent"
+ },
+ {
+  "audience": "seniors",
+  "channel": "instagram",
+  "format": "carousel",
+  "formula": null,
+  "week": 6,
+  "scheduled_for": "2027-01-14",
+  "caption": "How it will work: 1) Pick a campus spot. 2) Choose a time and photographer. 3) Pay and you're booked. Join the waitlist (link in bio).",
+  "hashtags": [
+   "#virginiatech",
+   "#vtgrad",
+   "#gradphotos"
+  ],
+  "script": "Three slides with simple icons, one per step. Last slide: waitlist link in bio.",
+  "shot_list": "Brand graphics only.",
+  "target_note": "Say 'will work'. Instant booking depends on payments being live.",
+  "asset_note": "Brand graphics, no people"
+ },
+ {
+  "audience": "seniors",
+  "channel": "instagram",
+  "format": "story",
+  "formula": null,
+  "week": 6,
+  "scheduled_for": "2027-01-16",
+  "caption": "Spring semester is almost here. Senior year, last lap.",
+  "hashtags": [
+   "#virginiatech",
+   "#vtgrad",
+   "#gradphotos"
+  ],
+  "script": "Simple graphic: 'Last lap.' Question sticker: 'One thing you want to do before graduating?'",
+  "shot_list": "Brand graphic.",
+  "target_note": null,
+  "asset_note": "Brand graphic, no people"
+ },
+ {
+  "audience": "seniors",
+  "channel": "instagram",
+  "format": "reel",
+  "formula": "Rate my pose",
+  "week": 7,
+  "scheduled_for": "2027-01-19",
+  "caption": "Rate my grad pose. We asked seniors to strike a pose at their favorite spot. You be the judge. Waitlist link in bio.",
+  "hashtags": [
+   "#virginiatech",
+   "#vtgrad",
+   "#gradphotos"
+  ],
+  "script": "Hook: 'Rate my pose.' A few quick poses, on-screen score each, final 'Your turn' text. Light, funny, no mocking anyone.",
+  "shot_list": "Film at War Memorial Court or the Drillfield with willing seniors. Ask each person on camera: 'OK if we post this on GradSnap's Instagram?' and keep the clip with their yes. No minors.",
+  "target_note": "Keep it kind, no one is made fun of.",
+  "asset_note": "Filmed senior poses with on-camera consent"
+ },
+ {
+  "audience": "seniors",
+  "channel": "instagram",
+  "format": "reel",
+  "formula": "Street interview: favorite photo spot",
+  "week": 7,
+  "scheduled_for": "2027-01-21",
+  "caption": "Senior bucket list: five VT seniors tell us the one thing they want to do before graduating. What's yours? Waitlist link in bio.",
+  "hashtags": [
+   "#virginiatech",
+   "#vtgrad",
+   "#gradphotos"
+  ],
+  "script": "Hook: 'Five seniors. One bucket list.' Each answers in 6 seconds. End: 'Add 'grad photos' to yours.'",
+  "shot_list": "Film around campus now that students are back. Ask each person on camera: 'OK if we post this on GradSnap's Instagram?' and keep the clip with their yes. No minors.",
+  "target_note": null,
+  "asset_note": "Filmed senior interviews with on-camera consent"
+ },
+ {
+  "audience": "seniors",
+  "channel": "instagram",
+  "format": "story",
+  "formula": null,
+  "week": 7,
+  "scheduled_for": "2027-01-23",
+  "caption": "Where do you want your grad photos? Drop the spot.",
+  "hashtags": [
+   "#virginiatech",
+   "#vtgrad",
+   "#gradphotos"
+  ],
+  "script": "Question sticker.",
+  "shot_list": "Brand graphic.",
+  "target_note": null,
+  "asset_note": "Brand graphic, no people"
+ },
+ {
+  "audience": "seniors",
+  "channel": "instagram",
+  "format": "reel",
+  "formula": "Price-guessing game",
+  "week": 8,
+  "scheduled_for": "2027-01-26",
+  "caption": "Guess the price of a grad photo session, round 2, this time with seniors. Photographers set their own prices and you see one all-in price. Waitlist link in bio.",
+  "hashtags": [
+   "#virginiatech",
+   "#vtgrad",
+   "#gradphotos"
+  ],
+  "script": "Same game with four seniors. End: 'Bookings open late February. Join the waitlist.'",
+  "shot_list": "Film around campus. Ask each person on camera: 'OK if we post this on GradSnap's Instagram?' and keep the clip with their yes. No minors.",
+  "target_note": "Late February, not a specific date.",
+  "asset_note": "Filmed price-guess clips with on-camera consent"
+ },
+ {
+  "audience": "seniors",
+  "channel": "instagram",
+  "format": "carousel",
+  "formula": null,
+  "week": 8,
+  "scheduled_for": "2027-01-28",
+  "caption": "3 more campus photo spots seniors love. Save this for your group. Waitlist link in bio.",
+  "hashtags": [
+   "#virginiatech",
+   "#vtgrad",
+   "#gradphotos"
+  ],
+  "script": "Slides: Duck Pond, Burruss Hall steps, Drillfield sunset. One line each on light and space.",
+  "shot_list": "Own photos of the locations taken by Alex, no identifiable people.",
+  "target_note": null,
+  "asset_note": "Own photos of the locations taken by Alex, no people"
+ },
+ {
+  "audience": "seniors",
+  "channel": "instagram",
+  "format": "reel",
+  "formula": "Countdown to May 14",
+  "week": 8,
+  "scheduled_for": "2027-01-30",
+  "caption": "Bookings open in late February. Join the waitlist so you hear first (link in bio).",
+  "hashtags": [
+   "#virginiatech",
+   "#vtgrad",
+   "#gradphotos"
+  ],
+  "script": "Hook: 'About 3 weeks.' Short countdown graphic, then 'Waitlist, link in bio.'",
+  "shot_list": "Motion graphics.",
+  "target_note": "Only publish if Gate 3 and the opening date are still on track; otherwise swap the text.",
+  "asset_note": "Brand motion graphic, no footage"
+ }
+]

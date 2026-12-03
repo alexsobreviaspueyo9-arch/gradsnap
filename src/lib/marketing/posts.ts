@@ -31,6 +31,70 @@ export type GeneratedPost = z.infer<typeof generatedPostSchema>
 
 export const generatedCalendarSchema = z.object({ posts: z.array(generatedPostSchema).min(1) })
 
+// Shared JSON parsing for the Import box (and any seed path). Accepts the
+// generator shape { "posts": [ … ] } or a bare array [ … ], and maps the seed
+// file's `formula` alias onto `formula_name`. Any per-post `audience` is ignored
+// (the caller supplies the audience); unknown keys are dropped by the schema.
+export function normalizeCalendarInput(raw: unknown): unknown {
+  const arr = Array.isArray(raw) ? raw : (raw as { posts?: unknown })?.posts
+  if (!Array.isArray(arr)) return raw
+  const posts = arr.map((p) => {
+    if (!p || typeof p !== 'object') return p
+    const obj = p as Record<string, unknown>
+    if ('formula_name' in obj || !('formula' in obj)) return obj
+    const { formula, ...rest } = obj
+    return { ...rest, formula_name: formula ?? null }
+  })
+  return { posts }
+}
+
+export function parseCalendarJson(
+  json: string
+): { ok: true; posts: GeneratedPost[] } | { ok: false; error: string } {
+  let data: unknown
+  try {
+    data = JSON.parse(json)
+  } catch {
+    return { ok: false, error: 'That is not valid JSON.' }
+  }
+  const parsed = generatedCalendarSchema.safeParse(normalizeCalendarInput(data))
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: 'JSON does not match the post format. Expected an object with a "posts" array, or a bare array of posts.',
+    }
+  }
+  return { ok: true, posts: parsed.data.posts }
+}
+
+// Idempotency: a post is "already there" when its date, channel, format and
+// caption all match an existing one.
+export type PostKeyParts = { scheduled_for?: string | null; channel: string; format: string; caption: string | null }
+
+export function postDedupeKey(p: PostKeyParts): string {
+  return [p.scheduled_for ?? '', p.channel, p.format, p.caption ?? ''].join('|')
+}
+
+// Keep only the posts not already present (by key), deduping within the batch too.
+export function partitionNewPosts<T extends PostKeyParts>(
+  incoming: T[],
+  existing: PostKeyParts[]
+): { fresh: T[]; skipped: number } {
+  const seen = new Set(existing.map(postDedupeKey))
+  const fresh: T[] = []
+  let skipped = 0
+  for (const p of incoming) {
+    const key = postDedupeKey(p)
+    if (seen.has(key)) {
+      skipped += 1
+      continue
+    }
+    seen.add(key)
+    fresh.push(p)
+  }
+  return { fresh, skipped }
+}
+
 export type PostValidation = { ok: boolean; reasons: string[] }
 
 type ValidatablePost = {

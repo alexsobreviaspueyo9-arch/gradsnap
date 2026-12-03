@@ -18,24 +18,36 @@ const STATUSES: MarketingStatus[] = ['draft', 'approved', 'rejected', 'posted']
 export default async function AdminMarketingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ audience?: string; status?: string }>
+  searchParams: Promise<{ audience?: string; status?: string; week?: string }>
 }) {
   await requireAdmin()
 
-  const { audience: audienceParam, status: statusParam } = await searchParams
+  const { audience: audienceParam, status: statusParam, week: weekParam } = await searchParams
   const audience = (MARKETING_AUDIENCES.find((a) => a === audienceParam) ?? 'seniors') as MarketingAudience
   const status = STATUSES.find((s) => s === statusParam) ?? null
+  const weekNum = Number(weekParam)
+  const week = Number.isInteger(weekNum) && weekNum >= 1 ? weekNum : null
 
   const service = createServiceClient()
   let query = service.from('marketing_posts').select('*').eq('audience', audience)
   if (status) query = query.eq('status', status)
+  if (week) query = query.eq('week', week)
   const { data: posts, error } = await query.order('week').order('created_at')
   const { data: formulas } = await service.from('marketing_formulas').select('*').order('created_at')
+  const { data: weekRows } = await service.from('marketing_posts').select('week').eq('audience', audience)
+  const weeks = [...new Set((weekRows ?? []).map((r) => r.week))].sort((a, b) => a - b)
 
   const audienceTabs = MARKETING_AUDIENCES.map((a) => ({ value: a, label: AUDIENCE_BRIEFS[a].label }))
   const statusTabs = [{ value: null, label: 'All' }, ...STATUSES.map((s) => ({ value: s, label: s }))]
-  const hrefFor = (a: MarketingAudience, s: MarketingStatus | null) =>
-    `/admin/marketing?audience=${a}${s ? `&status=${s}` : ''}`
+  const hrefFor = (next: { audience?: MarketingAudience; status?: MarketingStatus | null; week?: number | null }) => {
+    const a = next.audience ?? audience
+    const s = next.status !== undefined ? next.status : status
+    const w = next.week !== undefined ? next.week : week
+    const params = new URLSearchParams({ audience: a })
+    if (s) params.set('status', s)
+    if (w) params.set('week', String(w))
+    return `/admin/marketing?${params.toString()}`
+  }
 
   return (
     <>
@@ -48,7 +60,7 @@ export default async function AdminMarketingPage({
             return (
               <li key={tab.value}>
                 <Link
-                  href={hrefFor(tab.value, status)}
+                  href={hrefFor({ audience: tab.value, week: null })}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
                     'flex h-11 shrink-0 items-center rounded-[10px] px-4 text-sm font-medium whitespace-nowrap transition-colors',
@@ -70,7 +82,7 @@ export default async function AdminMarketingPage({
             return (
               <li key={tab.label}>
                 <Link
-                  href={hrefFor(audience, tab.value)}
+                  href={hrefFor({ status: tab.value })}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
                     'flex h-11 shrink-0 items-center rounded-[10px] px-4 text-sm font-medium whitespace-nowrap transition-colors',
@@ -84,6 +96,30 @@ export default async function AdminMarketingPage({
           })}
         </ul>
       </nav>
+
+      {weeks.length > 0 && (
+        <nav aria-label="Week filter" className="gs-scrollbar-none -mx-4 mb-6 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          <ul className="inline-flex gap-1 rounded-xl bg-muted p-1">
+            {[{ value: null, label: 'All weeks' }, ...weeks.map((w) => ({ value: w, label: `Week ${w}` }))].map((tab) => {
+              const isActive = tab.value === week
+              return (
+                <li key={tab.label}>
+                  <Link
+                    href={hrefFor({ week: tab.value })}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={cn(
+                      'flex h-11 shrink-0 items-center rounded-[10px] px-4 text-sm font-medium whitespace-nowrap transition-colors',
+                      isActive ? 'bg-card text-foreground ring-1 ring-border' : 'text-muted-foreground hover:text-foreground'
+                    )}
+                  >
+                    {tab.label}
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        </nav>
+      )}
 
       {error && (
         <p className="mb-6 rounded-[var(--radius-card)] border border-border bg-card p-4 text-sm text-destructive">

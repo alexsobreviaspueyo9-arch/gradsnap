@@ -106,6 +106,7 @@ export function MarketingBoard({
               <div className="text-sm">
                 <p className="text-muted-foreground">
                   Imported {importResult.created} {importResult.created === 1 ? 'post' : 'posts'} as drafts
+                  {importResult.skipped ? `, ${importResult.skipped} skipped (already loaded)` : ''}
                   {importResult.rejected && importResult.rejected.length > 0
                     ? `, ${importResult.rejected.length} rejected:`
                     : '.'}
@@ -202,7 +203,7 @@ function PostCard({ post }: { post: MarketingPost }) {
         <span className="font-semibold">{post.channel}</span>
         <span className="text-muted-foreground">· {post.format}</span>
         {post.scheduled_for && <span className="text-muted-foreground">· {post.scheduled_for}</span>}
-        {post.target_note && <span className="text-muted-foreground">· {post.target_note}</span>}
+        <span className="text-muted-foreground">· week {post.week}</span>
       </header>
 
       {post.flagged && (
@@ -246,7 +247,6 @@ function PostCard({ post }: { post: MarketingPost }) {
           {(post.hashtags ?? []).length > 0 && <p className="text-muted-foreground">{(post.hashtags ?? []).join(' ')}</p>}
           {post.script && <p className="whitespace-pre-wrap border-t border-border pt-2"><span className="font-semibold">Script:</span> {post.script}</p>}
           {post.shot_list && <p className="whitespace-pre-wrap"><span className="font-semibold">Shot list:</span> {post.shot_list}</p>}
-          {post.asset_note && <p><span className="font-semibold">Asset:</span> {post.asset_note}</p>}
           {post.utm_url && (
             <a href={post.utm_url} target="_blank" rel="noopener noreferrer" className="inline-block font-semibold text-foreground underline underline-offset-4">
               Tracked link
@@ -257,6 +257,14 @@ function PostCard({ post }: { post: MarketingPost }) {
               Posted: {post.posted_url}
             </a>
           )}
+        </div>
+      )}
+
+      {!editing && (post.asset_note || post.target_note) && (
+        <div className="mt-4 rounded-[var(--radius-control)] border border-border p-3 text-sm">
+          <p className="font-semibold">Before you publish</p>
+          {post.asset_note && <p className="mt-1 text-muted-foreground">Asset: {post.asset_note}</p>}
+          {post.target_note && <p className="mt-1 text-muted-foreground">Note: {post.target_note}</p>}
         </div>
       )}
 

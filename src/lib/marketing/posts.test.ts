@@ -4,6 +4,8 @@ import {
   checkOriginality,
   buildUtmUrl,
   canApprove,
+  parseCalendarJson,
+  partitionNewPosts,
   generatedCalendarSchema,
   generatedPostSchema,
 } from './posts'
@@ -121,6 +123,61 @@ describe('buildUtmUrl', () => {
     expect(url).toContain('utm_source=email')
     expect(url).toContain('utm_medium=email')
     expect(url).toContain('utm_campaign=parents')
+  })
+})
+
+describe('parseCalendarJson — mapping', () => {
+  it('accepts a bare array and maps the `formula` alias to `formula_name`', () => {
+    const json = JSON.stringify([
+      { audience: 'seniors', channel: 'instagram', format: 'reel', week: 1, caption: 'hi', formula: 'Rate my pose', asset_note: 'x' },
+    ])
+    const r = parseCalendarJson(json)
+    expect(r.ok).toBe(true)
+    if (r.ok) expect(r.posts[0].formula_name).toBe('Rate my pose')
+  })
+
+  it('accepts the { posts: [ … ] } shape', () => {
+    const r = parseCalendarJson(JSON.stringify({ posts: [{ channel: 'email', format: 'email', week: 2, caption: 'hey' }] }))
+    expect(r.ok).toBe(true)
+  })
+
+  it('rejects malformed JSON', () => {
+    expect(parseCalendarJson('{nope').ok).toBe(false)
+  })
+
+  it('rejects posts missing required fields', () => {
+    expect(parseCalendarJson(JSON.stringify([{ channel: 'instagram', format: 'reel' }])).ok).toBe(false)
+  })
+})
+
+describe('partitionNewPosts — idempotency', () => {
+  const a = { scheduled_for: '2026-12-07', channel: 'instagram', format: 'carousel', caption: 'Hi' }
+  const b = { scheduled_for: '2026-12-09', channel: 'instagram', format: 'reel', caption: 'Yo' }
+
+  it('skips posts already present by date + channel + format + caption', () => {
+    const { fresh, skipped } = partitionNewPosts([a, b], [a])
+    expect(skipped).toBe(1)
+    expect(fresh).toEqual([b])
+  })
+
+  it('dedupes repeats within the same batch', () => {
+    const { fresh, skipped } = partitionNewPosts([a, a], [])
+    expect(fresh).toHaveLength(1)
+    expect(skipped).toBe(1)
+  })
+})
+
+describe('validatePost — rejects content that breaks the brand rules', () => {
+  it('rejects a #hokies hashtag as VT endorsement', () => {
+    const r = validatePost({
+      channel: 'instagram',
+      format: 'carousel',
+      caption: 'Grad photos in Blacksburg.',
+      hashtags: ['#vtgrad', '#hokies'],
+      asset_note: 'Own campus photo',
+    })
+    expect(r.ok).toBe(false)
+    expect(r.reasons).toContain('forbidden:vt_endorsement')
   })
 })
 

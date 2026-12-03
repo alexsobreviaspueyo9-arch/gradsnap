@@ -11,6 +11,8 @@ import { MARKETING_SYSTEM, buildCalendarUserPrompt, extractJson } from '@/lib/ma
 import { AUDIENCE_BRIEFS } from '@/lib/marketing/audiences'
 import {
   generatedCalendarSchema,
+  parseCalendarJson,
+  partitionNewPosts,
   validatePost,
   checkOriginality,
   buildUtmUrl,
@@ -128,55 +130,83 @@ export async function generateCalendar(audience: MarketingAudience, weeks = 8): 
 }
 
 export type ImportRejection = { index: number; reasons: string[] }
-export type ImportResult = { ok: boolean; error?: string; created?: number; rejected?: ImportRejection[] }
+export type ImportResult = {
+  ok: boolean
+  error?: string
+  created?: number
+  skipped?: number
+  rejected?: ImportRejection[]
+}
+
+// Make sure every referenced formula name exists, then return a name -> id map so
+// posts can be linked. A name that isn't in the table yet is inserted minimally
+// (name + placeholder hook_type); existing formulas are reused, never duplicated.
+async function ensureFormulas(
+  service: ReturnType<typeof createServiceClient>,
+  names: string[]
+): Promise<Map<string, string>> {
+  const { data: rows } = await service.from('marketing_formulas').select('id, name')
+  const byName = new Map<string, string>((rows ?? []).map((r) => [r.name, r.id]))
+  const missing = names.filter((n) => !byName.has(n))
+  if (missing.length > 0) {
+    const { data: inserted } = await service
+      .from('marketing_formulas')
+      .insert(missing.map((name) => ({ name, hook_type: 'imported' })))
+      .select('id, name')
+    for (const r of inserted ?? []) byName.set(r.name, r.id)
+  }
+  return byName
+}
 
 // Import a calendar from pasted JSON instead of the model. Accepts either the
 // generator's shape { "posts": [ … ] } or a bare array [ … ] of the same posts.
 // Each post object:
-//   channel:       "instagram" | "tiktok" | "email"     (required)
+//   channel:       "instagram" | "tiktok" | "email"      (required)
 //   format:        "reel" | "carousel" | "story" | "post" | "email"  (required)
-//   week:          integer 1-12                          (required)
-//   caption:       string                                (required)
-//   scheduled_for: "YYYY-MM-DD" | null                   (optional)
-//   formula_name:  string (matched to an active formula) (optional)
-//   hashtags:      string[]                              (optional)
-//   script, shot_list, target_note, asset_note: string | null        (optional)
-// Posts that pass validatePost + checkOriginality are inserted as drafts; the
-// rest are skipped and returned with their reasons (0-based index + reason list).
+//   week:          integer 1-12                           (required)
+//   caption:       string                                 (required)
+//   scheduled_for: "YYYY-MM-DD" | null                    (optional)
+//   formula | formula_name: string, matched/created by name (optional)
+//   hashtags:      string[]                               (optional)
+//   script, shot_list, target_note, asset_note: string | null         (optional)
+//   audience:      ignored — the current audience tab is used
+// Posts already present (same date + channel + format + caption) are skipped.
+// The rest run through validatePost + checkOriginality; passers are inserted as
+// drafts, failures are returned with their reasons (0-based index in the input).
 export async function importCalendar(audience: MarketingAudience, json: string): Promise<ImportResult> {
   await requireAdmin()
   const parsedAudience = audienceSchema.safeParse(audience)
   if (!parsedAudience.success) return { ok: false, error: 'Unknown audience.' }
 
-  let data: unknown
-  try {
-    data = JSON.parse(json)
-  } catch {
-    return { ok: false, error: 'That is not valid JSON.' }
-  }
-  const normalized = Array.isArray(data) ? { posts: data } : data
-  const parsed = generatedCalendarSchema.safeParse(normalized)
-  if (!parsed.success) {
-    return { ok: false, error: 'JSON does not match the post format. Expected an object with a "posts" array, or a bare array of posts.' }
-  }
+  const parsed = parseCalendarJson(json)
+  if (!parsed.ok) return { ok: false, error: parsed.error }
 
   const service = createServiceClient()
-  const { data: formulas } = await service.from('marketing_formulas').select('*').eq('active', true)
-  const active: MarketingFormula[] = formulas ?? []
-  const formulaIdByName = new Map(active.map((f) => [f.name, f.id]))
-  const sourceNotes = active.map((f) => f.source_note ?? '').filter(Boolean)
+
+  const names = [...new Set(parsed.posts.map((p) => p.formula_name).filter((n): n is string => Boolean(n)))]
+  const formulaIdByName = await ensureFormulas(service, names)
+  const { data: formulaRows } = await service.from('marketing_formulas').select('source_note')
+  const sourceNotes = (formulaRows ?? []).map((f) => f.source_note ?? '').filter(Boolean)
+
+  // Skip posts already loaded for this audience (idempotent re-imports).
+  const { data: existing } = await service
+    .from('marketing_posts')
+    .select('scheduled_for, channel, format, caption')
+    .eq('audience', parsedAudience.data)
+  const indexed = parsed.posts.map((post, index) => ({ ...post, index }))
+  const { fresh, skipped } = partitionNewPosts(indexed, existing ?? [])
 
   const rows: ReturnType<typeof toRow>[] = []
   const rejected: ImportRejection[] = []
-  parsed.data.posts.forEach((post, index) => {
+  for (const post of fresh) {
     const reasons = screen(post, sourceNotes)
     if (reasons.length > 0) {
-      rejected.push({ index, reasons })
-      return
+      rejected.push({ index: post.index, reasons })
+      continue
     }
     const formulaId = post.formula_name ? (formulaIdByName.get(post.formula_name) ?? null) : null
     rows.push(toRow(post, parsedAudience.data, formulaId, null))
-  })
+  }
 
   if (rows.length > 0) {
     const { error } = await service.from('marketing_posts').insert(rows)
@@ -187,7 +217,7 @@ export async function importCalendar(audience: MarketingAudience, json: string):
     revalidatePath('/admin/marketing')
   }
 
-  return { ok: true, created: rows.length, rejected }
+  return { ok: true, created: rows.length, skipped, rejected }
 }
 
 // Ask the model for a single replacement piece for the same audience.
