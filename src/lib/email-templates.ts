@@ -269,3 +269,61 @@ export function sessionReminderEmail(input: {
     ].join('\n\n'),
   }
 }
+
+// Sent to the photographer 14 days out: one tap confirms they'll be there.
+export function reconfirmRequestEmail(input: {
+  photographerName: string
+  clientName: string
+  date: string
+  startTime: string
+  reconfirmUrl: string
+}): { subject: string; html: string; text: string } {
+  const when = `${sessionTime(input.date, input.startTime)} (New York time)`
+  const client = input.clientName.replace(/[\r\n]+/g, ' ')
+  return {
+    subject: `Please reconfirm your session with ${client}`,
+    html: wrapper(`
+      <p>Hi ${escapeHtml(input.photographerName)},</p>
+      <p>Your session with <strong>${escapeHtml(client)}</strong> is in two weeks:
+      <strong>${escapeHtml(when)}</strong>.</p>
+      <p>Please let us know you'll be there.</p>
+      <p><a href="${escapeHtml(input.reconfirmUrl)}">Reconfirm this session</a></p>
+    `),
+    text: [
+      `Hi ${input.photographerName},`,
+      `Your session with ${client} is in two weeks: ${when}.`,
+      `Please reconfirm you'll be there: ${input.reconfirmUrl}`,
+    ].join('\n\n'),
+  }
+}
+
+// Sent to admins when a photographer hasn't reconfirmed 48h after the reminder.
+// No auto-cancel — this is a heads-up to follow up manually.
+export function reconfirmUnansweredAdminEmail(input: {
+  photographerName: string
+  clientName: string
+  date: string
+  startTime: string
+  bookingId: string
+}): { subject: string; html: string; text: string } {
+  const when = `${sessionTime(input.date, input.startTime)} (New York time)`
+  const photographer = input.photographerName.replace(/[\r\n]+/g, ' ')
+  const client = input.clientName.replace(/[\r\n]+/g, ' ')
+  return {
+    subject: `No reconfirm from ${photographer} — follow up`,
+    html: wrapper(`
+      <p><strong>${escapeHtml(photographer)}</strong> has not reconfirmed a session 48 hours after the reminder.</p>
+      <p>Client: <strong>${escapeHtml(client)}</strong><br>
+      Session: <strong>${escapeHtml(when)}</strong><br>
+      Booking: <code>${escapeHtml(input.bookingId)}</code></p>
+      <p>The booking was not cancelled. Follow up with the photographer.</p>
+    `),
+    text: [
+      `${photographer} has not reconfirmed a session 48h after the reminder.`,
+      `Client: ${client}`,
+      `Session: ${when}`,
+      `Booking: ${input.bookingId}`,
+      `The booking was not cancelled. Follow up with the photographer.`,
+    ].join('\n'),
+  }
+}

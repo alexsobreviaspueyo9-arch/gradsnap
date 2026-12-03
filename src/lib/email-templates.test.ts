@@ -5,6 +5,8 @@ import {
   bookingRequestedPhotographerEmail,
   escapeHtml,
   sessionReminderEmail,
+  reconfirmRequestEmail,
+  reconfirmUnansweredAdminEmail,
 } from '@/lib/email-templates'
 
 describe('escapeHtml', () => {
@@ -146,5 +148,37 @@ describe('sessionReminderEmail', () => {
     })
     expect(toPhotographer.subject).toBe('Your session is tomorrow with Ava')
     expect(toPhotographer.html).toContain('Hi Maya')
+  })
+})
+
+describe('reconfirmRequestEmail', () => {
+  it('addresses the photographer and includes the one-tap link, escaping names', () => {
+    const email = reconfirmRequestEmail({
+      photographerName: 'Maya',
+      clientName: 'Ava <b>T</b>',
+      date: '2026-12-12',
+      startTime: '10:00:00',
+      reconfirmUrl: 'https://www.gradsnap.app/reconfirm/abc123',
+    })
+    expect(email.subject).toBe('Please reconfirm your session with Ava <b>T</b>')
+    expect(email.html).toContain('Hi Maya')
+    expect(email.html).toContain('https://www.gradsnap.app/reconfirm/abc123')
+    expect(email.html).not.toContain('<b>T</b>')
+    expect(email.text).toContain('https://www.gradsnap.app/reconfirm/abc123')
+  })
+})
+
+describe('reconfirmUnansweredAdminEmail', () => {
+  it('names both parties and the booking, and says it was not cancelled', () => {
+    const email = reconfirmUnansweredAdminEmail({
+      photographerName: 'Maya',
+      clientName: 'Ava',
+      date: '2026-12-12',
+      startTime: '10:00:00',
+      bookingId: 'bk_123',
+    })
+    expect(email.subject).toBe('No reconfirm from Maya — follow up')
+    expect(email.html).toContain('bk_123')
+    expect(email.text).toContain('The booking was not cancelled.')
   })
 })

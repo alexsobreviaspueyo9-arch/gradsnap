@@ -4,11 +4,21 @@ import { formatPriceRange } from '@/lib/price'
 import { SITE_URL, CONTACT_PATH } from '@/lib/site'
 import {
   sessionReminderEmail,
+  reconfirmRequestEmail,
+  reconfirmUnansweredAdminEmail,
   bookingConfirmedEmail,
   bookingRequestedClientEmail,
   bookingRequestedPhotographerEmail,
 } from '@/lib/email-templates'
 import type { BookingEmailKind } from '@/types/database'
+
+// ADMIN_EMAILS is a comma-separated server-only env var (same source as admin auth).
+function adminRecipients(): string[] {
+  return (process.env.ADMIN_EMAILS ?? '')
+    .split(',')
+    .map((e) => e.trim())
+    .filter(Boolean)
+}
 
 // Server only. Callers have already checked that the signed-in user owns the
 // booking (its client after book_slot, its photographer on confirm).
@@ -160,6 +170,67 @@ export async function sendDueReminders(kind: ReminderKind): Promise<number> {
       }
     } catch (err) {
       console.error(`Reminder ${kind} failed for booking ${bookingId}:`, err instanceof Error ? err.message : err)
+    }
+  }
+  return sent
+}
+
+// Cron: 14 days out, email the photographer a one-tap reconfirm link (per-booking
+// token, minted on the claim). At most one per booking.
+export async function sendDueReconfirms(): Promise<number> {
+  const { data, error } = await createServiceClient().rpc('due_booking_reminders', { p_kind: 'reconfirm_14d' })
+  if (error) {
+    console.error('Listing reconfirm reminders failed:', error.message)
+    return 0
+  }
+  let sent = 0
+  for (const { booking_id: bookingId } of data ?? []) {
+    try {
+      const target = await claim(bookingId, 'reconfirm_14d')
+      if (!target?.photographer_email || !target.reconfirm_token) continue
+      await sendEmail({
+        to: target.photographer_email,
+        ...reconfirmRequestEmail({
+          photographerName: target.photographer_name ?? 'there',
+          clientName: target.client_name ?? 'your client',
+          date: target.date,
+          startTime: target.start_time,
+          reconfirmUrl: `${SITE_URL}/reconfirm/${target.reconfirm_token}`,
+        }),
+      })
+      sent += 1
+    } catch (err) {
+      console.error(`Reconfirm request failed for booking ${bookingId}:`, err instanceof Error ? err.message : err)
+    }
+  }
+  return sent
+}
+
+// Cron: a reconfirm still unanswered 48h on → notify admins once. No auto-cancel.
+export async function sendReconfirmEscalations(): Promise<number> {
+  const admins = adminRecipients()
+  if (admins.length === 0) return 0
+  const { data, error } = await createServiceClient().rpc('due_booking_reminders', { p_kind: 'reconfirm_admin' })
+  if (error) {
+    console.error('Listing reconfirm escalations failed:', error.message)
+    return 0
+  }
+  let sent = 0
+  for (const { booking_id: bookingId } of data ?? []) {
+    try {
+      const target = await claim(bookingId, 'reconfirm_admin')
+      if (!target) continue
+      const email = reconfirmUnansweredAdminEmail({
+        photographerName: target.photographer_name ?? 'A photographer',
+        clientName: target.client_name ?? 'a client',
+        date: target.date,
+        startTime: target.start_time,
+        bookingId,
+      })
+      for (const to of admins) await sendEmail({ to, ...email })
+      sent += 1
+    } catch (err) {
+      console.error(`Reconfirm escalation failed for booking ${bookingId}:`, err instanceof Error ? err.message : err)
     }
   }
   return sent

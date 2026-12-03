@@ -1,6 +1,6 @@
 import { timingSafeEqual } from 'node:crypto'
 import { NextResponse, type NextRequest } from 'next/server'
-import { sendDueReminders } from '@/lib/booking-emails'
+import { sendDueReminders, sendDueReconfirms, sendReconfirmEscalations } from '@/lib/booking-emails'
 import { createServiceClient } from '@/lib/supabase/service'
 
 export const dynamic = 'force-dynamic'
@@ -26,5 +26,14 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const reminder7d = await sendDueReminders('reminder_7d')
   const reminder72h = await sendDueReminders('reminder_72h')
   const reminder24h = await sendDueReminders('reminder_24h')
-  return NextResponse.json({ expired: expired ?? 0, reminder7d, reminder72h, reminder24h })
+  const reconfirm = await sendDueReconfirms()
+  const reconfirmEscalations = await sendReconfirmEscalations()
+  return NextResponse.json({
+    expired: expired ?? 0,
+    reminder7d,
+    reminder72h,
+    reminder24h,
+    reconfirm,
+    reconfirmEscalations,
+  })
 }

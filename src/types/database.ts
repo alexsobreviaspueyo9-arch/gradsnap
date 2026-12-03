@@ -16,6 +16,8 @@ export type BookingEmailKind =
   | 'reminder_7d'
   | 'reminder_72h'
   | 'reminder_24h'
+  | 'reconfirm_14d'
+  | 'reconfirm_admin'
 export type ReviewRemovalReason = 'personal_data' | 'abuse'
 export type WeeklyAvailability = Partial<Record<Weekday, { start: string; end: string }>>
 
@@ -573,6 +575,10 @@ export type Database = {
           cancelled_at: string | null
           cancelled_late: boolean
           cancellation_breakdown: CancellationBreakdown | null
+          reconfirm_token: string | null
+          reconfirm_sent_at: string | null
+          reconfirmed_at: string | null
+          reconfirm_admin_notified_at: string | null
           occurrence_start?: string | null
         }
         Insert: {
@@ -620,6 +626,10 @@ export type Database = {
           cancelled_at?: string | null
           cancelled_late?: boolean
           cancellation_breakdown?: CancellationBreakdown | null
+          reconfirm_token?: string | null
+          reconfirm_sent_at?: string | null
+          reconfirmed_at?: string | null
+          reconfirm_admin_notified_at?: string | null
         }
         Relationships: []
       }
@@ -1098,6 +1108,7 @@ export type Database = {
           price_max: number | null
           payment_terms: string | null
           photographer_email: string | null
+          reconfirm_token: string | null
         }[]
       }
       finalize_paid_booking: {
@@ -1206,7 +1217,7 @@ export type Database = {
         Returns: undefined
       }
       due_booking_reminders: {
-        Args: { p_kind: 'reminder_48h' | 'reminder_day' | 'reminder_7d' | 'reminder_72h' | 'reminder_24h' }
+        Args: { p_kind: 'reminder_48h' | 'reminder_day' | 'reminder_7d' | 'reminder_72h' | 'reminder_24h' | 'reconfirm_14d' | 'reconfirm_admin' }
         Returns: { booking_id: string }[]
       }
       public_photographers: {
