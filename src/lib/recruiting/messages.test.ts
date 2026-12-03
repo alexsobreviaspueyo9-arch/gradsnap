@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { buildDraft, type DraftConfig } from './messages'
+import { buildDraft, draftTechniqueTags, type DraftConfig } from './messages'
+import { validateDraft } from './facts'
 
 const config: DraftConfig = {
   senderName: 'Anthony',
@@ -44,5 +45,22 @@ describe('buildDraft', () => {
     const { body } = buildDraft({ name: 'Jane Doe', channel: 'email', variant: 'A', followUpNumber: 1, config })
     expect(body).toContain('February 22')
     expect(body).toContain('Jane')
+  })
+
+  it('every first-contact template passes validateDraft and sits in 90-160 words', () => {
+    for (const channel of ['email', 'instagram'] as const) {
+      for (const variant of ['A', 'B'] as const) {
+        const { body } = buildDraft({ name: 'Sam', note: 'your group graduation shots', channel, variant, config })
+        expect(validateDraft(body)).toEqual({ ok: true, reasons: [] })
+        const words = body.split(/\s+/).filter(Boolean).length
+        expect(words).toBeGreaterThanOrEqual(90)
+        expect(words).toBeLessThanOrEqual(160)
+      }
+    }
+  })
+
+  it('exposes technique tags per variant', () => {
+    expect(draftTechniqueTags('A')).toContain('clarity')
+    expect(draftTechniqueTags('B')).toContain('liking')
   })
 })

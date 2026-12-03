@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { requireAdmin } from '@/lib/admin'
 import { createServiceClient } from '@/lib/supabase/service'
-import { buildDraft, type DraftChannel } from '@/lib/recruiting/messages'
+import { buildDraft, draftTechniqueTags, type DraftChannel } from '@/lib/recruiting/messages'
 import { draftConfig } from '@/lib/recruiting/config'
 import { isSuppressed, suppressionFor, type Suppression } from '@/lib/recruiting/suppression'
 import { MESSAGE_VARIANTS, type MessageStatus } from '@/types/database'
@@ -53,6 +53,7 @@ export async function generateDrafts(leadId: string): Promise<Result> {
       variant,
       follow_up_number: 0,
       status: 'draft' as const,
+      technique_tags: draftTechniqueTags(variant),
       body: buildDraft({ name: lead.nombre, note: lead.motivo_encaje, channel, variant, config: draftConfig(channel) }).body,
     }))
   )

@@ -684,6 +684,8 @@ export type Database = {
           body: string
           status: MessageStatus
           follow_up_number: number
+          technique_tags: string[]
+          flagged: boolean
           sent_at: string | null
           created_at: string
         }
@@ -695,6 +697,8 @@ export type Database = {
           body: string
           status?: MessageStatus
           follow_up_number?: number
+          technique_tags?: string[]
+          flagged?: boolean
           sent_at?: string | null
           created_at?: string
         }
@@ -706,6 +710,8 @@ export type Database = {
           body?: string
           status?: MessageStatus
           follow_up_number?: number
+          technique_tags?: string[]
+          flagged?: boolean
           sent_at?: string | null
           created_at?: string
         }
