@@ -26,6 +26,11 @@ export const generatedPostSchema = z.object({
   shot_list: z.string().nullable().optional(),
   target_note: z.string().nullable().optional(),
   asset_note: z.string().nullable().optional(),
+  // Static-format slides rendered into images. Reels have none. sub may be empty.
+  slides: z
+    .array(z.object({ headline: z.string().min(1), sub: z.string().default('') }))
+    .nullable()
+    .optional(),
 })
 export type GeneratedPost = z.infer<typeof generatedPostSchema>
 

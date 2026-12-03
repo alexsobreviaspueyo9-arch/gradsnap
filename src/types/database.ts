@@ -22,6 +22,8 @@ export type MarketingAudience = 'seniors' | 'sororities' | 'parents' | 'orgs'
 export type MarketingChannel = 'instagram' | 'tiktok' | 'email'
 export type MarketingFormat = 'reel' | 'carousel' | 'story' | 'post' | 'email'
 export type MarketingStatus = 'draft' | 'approved' | 'rejected' | 'posted'
+// One rendered slide: a big headline and an optional smaller line beneath it.
+export type MarketingSlide = { headline: string; sub: string }
 export const MARKETING_AUDIENCES: readonly MarketingAudience[] = ['seniors', 'sororities', 'parents', 'orgs']
 
 export type ReviewRemovalReason = 'personal_data' | 'abuse'
@@ -701,6 +703,8 @@ export type Database = {
           status: MarketingStatus
           flagged: string | null
           posted_url: string | null
+          slides: MarketingSlide[] | null
+          published_at: string | null
           created_at: string
         }
         Insert: {
@@ -722,6 +726,8 @@ export type Database = {
           status?: MarketingStatus
           flagged?: string | null
           posted_url?: string | null
+          slides?: MarketingSlide[] | null
+          published_at?: string | null
           created_at?: string
         }
         Update: {
@@ -743,6 +749,8 @@ export type Database = {
           status?: MarketingStatus
           flagged?: string | null
           posted_url?: string | null
+          slides?: MarketingSlide[] | null
+          published_at?: string | null
           created_at?: string
         }
         Relationships: []

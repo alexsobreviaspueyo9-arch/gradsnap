@@ -48,6 +48,7 @@ function toRow(post: GeneratedPost, audience: MarketingAudience, formulaId: stri
     shot_list: post.shot_list ?? null,
     target_note: post.target_note ?? null,
     asset_note: post.asset_note ?? null,
+    slides: post.slides ?? null,
     consent_confirmed: false,
     utm_url: buildUtmUrl(SITE_URL, post.channel, audience, id),
     status: 'draft' as const,
