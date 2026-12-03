@@ -24,6 +24,8 @@ import {
   weeklyDates,
 } from '@/lib/date'
 import { usePreviewMode } from '@/components/preview/preview-mode'
+import { BINDING_SLOTS_NOTICE } from '@/lib/booking-terms'
+import { acceptBindingTerms } from '@/app/dashboard/photographer/availability/actions'
 import type { AvailabilitySlot } from '@/types/database'
 
 const PANEL = 'rounded-2xl border border-border bg-card p-5 sm:p-6'
@@ -60,6 +62,7 @@ export function AvailabilityManager({
   const [repeatWeekly, setRepeatWeekly] = useState(false)
   const [repeatWeeks, setRepeatWeeks] = useState<number>(DEFAULT_REPEAT_WEEKS)
   const [notice, setNotice] = useState<string | null>(null)
+  const [bindingRecorded, setBindingRecorded] = useState(false)
 
   const selectedDateISO = selectedDate ? localDateToISODate(selectedDate) : null
   // The month grid shows only bookable slots; booked ones stay listed (and
@@ -151,6 +154,11 @@ export function AvailabilityManager({
     }
 
     if (!isPreview) added.forEach(() => trackEvent('availability_slot_added'))
+    // Posting a slot is accepting the binding-bookings terms; record it once.
+    if (!isPreview && !bindingRecorded) {
+      setBindingRecorded(true)
+      void acceptBindingTerms()
+    }
     setSlots((prev) => sortSlots([...prev, ...added]))
     setStartTime('')
     setEndTime('')
@@ -283,6 +291,7 @@ export function AvailabilityManager({
               >
                 {submitLabel}
               </Button>
+              <p className="text-xs text-muted-foreground">{BINDING_SLOTS_NOTICE}</p>
             </form>
           </section>
 

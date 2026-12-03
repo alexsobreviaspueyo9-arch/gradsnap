@@ -140,6 +140,8 @@ export type Database = {
           ref_code: string
           photo_spots: string[]
           admin_override: AdminOverride
+          availability_terms_version: string | null
+          availability_terms_accepted_at: string | null
           status: PhotographerProfileStatus
           invite_token: string | null
           invite_expires_at: string | null
@@ -173,6 +175,8 @@ export type Database = {
           has_signed_contract?: boolean
           contract_signed_at?: string | null
           admin_override?: AdminOverride
+          availability_terms_version?: string | null
+          availability_terms_accepted_at?: string | null
           status?: PhotographerProfileStatus
           invite_token?: string | null
           invite_expires_at?: string | null
@@ -207,6 +211,8 @@ export type Database = {
           has_signed_contract?: boolean
           contract_signed_at?: string | null
           admin_override?: AdminOverride
+          availability_terms_version?: string | null
+          availability_terms_accepted_at?: string | null
           status?: PhotographerProfileStatus
           invite_token?: string | null
           invite_expires_at?: string | null
