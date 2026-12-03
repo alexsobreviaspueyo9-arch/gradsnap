@@ -1,7 +1,7 @@
-import { Home, User, Calendar, Images, MessageSquare, Bell, Wallet, Users, type LucideIcon } from 'lucide-react'
+import { Home, User, Calendar, Images, MessageSquare, Bell, Wallet, Users, Megaphone, type LucideIcon } from 'lucide-react'
 
 export type AccountNavItem = {
-  key: 'home' | 'profile' | 'calendar' | 'sessions' | 'messages' | 'notifications' | 'earnings' | 'recruiting'
+  key: 'home' | 'profile' | 'calendar' | 'sessions' | 'messages' | 'notifications' | 'earnings' | 'recruiting' | 'marketing'
   href: string
   label: string
   icon: LucideIcon
@@ -29,6 +29,7 @@ export const ADMIN_NAV: AccountNavItem[] = [
   { key: 'sessions', href: '/admin/sessions', label: 'Sessions booked', icon: Images },
   { key: 'earnings', href: '/admin/earnings', label: 'Earnings', icon: Wallet },
   { key: 'recruiting', href: '/admin/leads', label: 'Recruiting', icon: Users },
+  { key: 'marketing', href: '/admin/marketing', label: 'Marketing', icon: Megaphone },
 ]
 
 // Clients reuse the same shell + components. Their home is the calendar.
