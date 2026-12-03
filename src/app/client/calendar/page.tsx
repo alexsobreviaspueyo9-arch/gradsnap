@@ -1,9 +1,11 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import { ClientCalendar } from '@/components/client/client-calendar'
+import { SlotFirstCalendar } from '@/components/client/slot-first-calendar'
 import { BookingSuccess } from '@/components/client/booking-success'
 import { formatZonedDateTime } from '@/lib/date'
+import { loadCardStats } from '@/lib/public-photographers'
+import { assembleRanking } from '@/lib/ranking/assemble'
 import type { CalendarSlotRow } from '@/lib/client-calendar'
 
 export const metadata: Metadata = { title: 'Calendar — GradSnap' }
@@ -58,16 +60,32 @@ export default async function ClientCalendarPage({
   } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const [{ data }, success] = await Promise.all([
+  const [{ data }, cardStats, success] = await Promise.all([
     supabase.rpc('client_calendar_slots'),
+    loadCardStats(supabase),
     booked ? loadSuccess(supabase, booked, user.id) : Promise.resolve(null),
   ])
   const slots = (data ?? []) as CalendarSlotRow[]
 
+  // Rank photographers that have a real open slot; the client only gets the order.
+  const openIds = [...new Set(slots.filter((s) => s.status === 'open').map((s) => s.photographer_id))]
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' })
+  const { order, version } = await assembleRanking({
+    photographerIds: openIds,
+    cardStats,
+    seed: `${user.id}:${today}`,
+  })
+
   return (
     <>
       {success ? <BookingSuccess {...success} /> : null}
-      <ClientCalendar slots={slots} paymentsEnabled={process.env.PAYMENTS_ENABLED === 'true'} />
+      <SlotFirstCalendar
+        slots={slots}
+        cardStats={cardStats}
+        order={order}
+        configVersion={version}
+        paymentsEnabled={process.env.PAYMENTS_ENABLED === 'true'}
+      />
     </>
   )
 }

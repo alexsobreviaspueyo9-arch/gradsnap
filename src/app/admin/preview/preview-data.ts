@@ -56,6 +56,7 @@ export const photographer: PhotographerProfile = {
   terms_accepted_at: null,
   ref_code: '0a1b2c3d4e',
   photo_spots: ['drillfield', 'duck-pond'],
+  admin_override: {},
   status: 'claimed',
   invite_token: null,
   invite_expires_at: null,

@@ -1,4 +1,5 @@
 import type { LeadSignals } from '@/lib/recruiting/scoring'
+import type { AdminOverride, RankWeights } from '@/lib/ranking/score'
 
 export const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
 export type Weekday = (typeof WEEKDAYS)[number]
@@ -138,6 +139,7 @@ export type Database = {
           terms_accepted_at: string | null
           ref_code: string
           photo_spots: string[]
+          admin_override: AdminOverride
           status: PhotographerProfileStatus
           invite_token: string | null
           invite_expires_at: string | null
@@ -170,6 +172,7 @@ export type Database = {
           requires_deposit?: boolean | null
           has_signed_contract?: boolean
           contract_signed_at?: string | null
+          admin_override?: AdminOverride
           status?: PhotographerProfileStatus
           invite_token?: string | null
           invite_expires_at?: string | null
@@ -203,6 +206,7 @@ export type Database = {
           requires_deposit?: boolean | null
           has_signed_contract?: boolean
           contract_signed_at?: string | null
+          admin_override?: AdminOverride
           status?: PhotographerProfileStatus
           invite_token?: string | null
           invite_expires_at?: string | null
@@ -776,6 +780,57 @@ export type Database = {
           text?: string
           status?: 'active' | 'retired'
           source_ids?: string[]
+          created_at?: string
+        }
+        Relationships: []
+      }
+      ranking_config: {
+        Row: {
+          id: string
+          weights: RankWeights
+          version: number
+          updated_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          weights: RankWeights
+          version: number
+          updated_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          weights?: RankWeights
+          version?: number
+          updated_by?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      ranking_events: {
+        Row: {
+          id: string
+          photographer_id: string | null
+          event: 'impression' | 'click' | 'booking'
+          position: number | null
+          config_version: number | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          photographer_id?: string | null
+          event: 'impression' | 'click' | 'booking'
+          position?: number | null
+          config_version?: number | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          photographer_id?: string | null
+          event?: 'impression' | 'click' | 'booking'
+          position?: number | null
+          config_version?: number | null
           created_at?: string
         }
         Relationships: []

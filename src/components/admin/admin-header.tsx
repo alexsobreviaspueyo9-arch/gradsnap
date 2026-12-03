@@ -5,6 +5,7 @@ const ADMIN_NAV: readonly NavItem[] = [
   { href: '/admin/preview', label: 'Preview' },
   { href: '/admin/leads', label: 'Leads' },
   { href: '/admin/reviews', label: 'Reviews' },
+  { href: '/admin/ranking', label: 'Ranking' },
 ]
 
 export function AdminHeader() {
