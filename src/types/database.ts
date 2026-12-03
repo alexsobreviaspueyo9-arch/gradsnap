@@ -18,6 +18,12 @@ export type BookingEmailKind =
   | 'reminder_24h'
   | 'reconfirm_14d'
   | 'reconfirm_admin'
+export type MarketingAudience = 'seniors' | 'sororities' | 'parents' | 'orgs'
+export type MarketingChannel = 'instagram' | 'tiktok' | 'email'
+export type MarketingFormat = 'reel' | 'carousel' | 'story' | 'post' | 'email'
+export type MarketingStatus = 'draft' | 'approved' | 'rejected' | 'posted'
+export const MARKETING_AUDIENCES: readonly MarketingAudience[] = ['seniors', 'sororities', 'parents', 'orgs']
+
 export type ReviewRemovalReason = 'personal_data' | 'abuse'
 export type WeeklyAvailability = Partial<Record<Weekday, { start: string; end: string }>>
 
@@ -630,6 +636,114 @@ export type Database = {
           reconfirm_sent_at?: string | null
           reconfirmed_at?: string | null
           reconfirm_admin_notified_at?: string | null
+        }
+        Relationships: []
+      }
+      marketing_formulas: {
+        Row: {
+          id: string
+          name: string
+          hook_type: string
+          beats: string[]
+          duration_s: number | null
+          text_style: string | null
+          cta: string | null
+          audiences: string[]
+          source_note: string | null
+          active: boolean
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          name: string
+          hook_type: string
+          beats?: string[]
+          duration_s?: number | null
+          text_style?: string | null
+          cta?: string | null
+          audiences?: string[]
+          source_note?: string | null
+          active?: boolean
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          hook_type?: string
+          beats?: string[]
+          duration_s?: number | null
+          text_style?: string | null
+          cta?: string | null
+          audiences?: string[]
+          source_note?: string | null
+          active?: boolean
+          created_at?: string
+        }
+        Relationships: []
+      }
+      marketing_posts: {
+        Row: {
+          id: string
+          audience: MarketingAudience
+          channel: MarketingChannel
+          format: MarketingFormat
+          formula_id: string | null
+          week: number
+          scheduled_for: string | null
+          caption: string | null
+          hashtags: string[]
+          script: string | null
+          shot_list: string | null
+          target_note: string | null
+          asset_note: string | null
+          consent_confirmed: boolean
+          utm_url: string | null
+          status: MarketingStatus
+          flagged: string | null
+          posted_url: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          audience: MarketingAudience
+          channel: MarketingChannel
+          format: MarketingFormat
+          formula_id?: string | null
+          week: number
+          scheduled_for?: string | null
+          caption?: string | null
+          hashtags?: string[]
+          script?: string | null
+          shot_list?: string | null
+          target_note?: string | null
+          asset_note?: string | null
+          consent_confirmed?: boolean
+          utm_url?: string | null
+          status?: MarketingStatus
+          flagged?: string | null
+          posted_url?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          audience?: MarketingAudience
+          channel?: MarketingChannel
+          format?: MarketingFormat
+          formula_id?: string | null
+          week?: number
+          scheduled_for?: string | null
+          caption?: string | null
+          hashtags?: string[]
+          script?: string | null
+          shot_list?: string | null
+          target_note?: string | null
+          asset_note?: string | null
+          consent_confirmed?: boolean
+          utm_url?: string | null
+          status?: MarketingStatus
+          flagged?: string | null
+          posted_url?: string | null
+          created_at?: string
         }
         Relationships: []
       }
