@@ -10,12 +10,14 @@ import { Badge } from '@/components/ui/badge'
 import { canApprove } from '@/lib/marketing/posts'
 import {
   generateCalendar,
+  importCalendar,
   approvePost,
   rejectPost,
   editPost,
   setConsent,
   markPosted,
 } from '@/app/admin/marketing/actions'
+import type { ImportResult } from '@/app/admin/marketing/actions'
 import type { MarketingAudience } from '@/types/database'
 import type { MarketingPost } from '@/lib/marketing/types'
 
@@ -26,9 +28,19 @@ const STATUS_TONE: Record<string, string> = {
   posted: 'bg-accent text-accent-foreground',
 }
 
-export function MarketingBoard({ audience, posts }: { audience: MarketingAudience; posts: MarketingPost[] }) {
+export function MarketingBoard({
+  audience,
+  posts,
+  modelEnabled,
+}: {
+  audience: MarketingAudience
+  posts: MarketingPost[]
+  modelEnabled: boolean
+}) {
   const [isPending, startTransition] = useTransition()
   const [message, setMessage] = useState<string | null>(null)
+  const [importJson, setImportJson] = useState('')
+  const [importResult, setImportResult] = useState<ImportResult | null>(null)
   const draftCount = posts.filter((p) => p.status === 'draft').length
 
   function handleGenerate() {
@@ -46,16 +58,73 @@ export function MarketingBoard({ audience, posts }: { audience: MarketingAudienc
     })
   }
 
+  function handleImport() {
+    setImportResult(null)
+    startTransition(async () => {
+      setImportResult(await importCalendar(audience, importJson))
+    })
+  }
+
   const weeks = [...new Set(posts.map((p) => p.week))].sort((a, b) => a - b)
 
   return (
     <section className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" onClick={handleGenerate} disabled={isPending} className="h-11 px-5">
+        <Button type="button" onClick={handleGenerate} disabled={isPending || !modelEnabled} className="h-11 px-5">
           {isPending ? 'Generating…' : 'Generate 8 weeks'}
         </Button>
+        {!modelEnabled && (
+          <p className="text-sm text-muted-foreground">Set ANTHROPIC_API_KEY to enable generation.</p>
+        )}
         {message && <p className="text-sm text-muted-foreground">{message}</p>}
       </div>
+
+      <details className="rounded-[var(--radius-card)] border border-border bg-card p-4">
+        <summary className="cursor-pointer text-sm font-semibold">Import posts from JSON</summary>
+        <div className="mt-3 space-y-3">
+          <Label htmlFor="import-json">
+            Paste an object with a &quot;posts&quot; array, or a bare array of posts, matching the generator schema.
+          </Label>
+          <Textarea
+            id="import-json"
+            value={importJson}
+            onChange={(e) => setImportJson(e.target.value)}
+            rows={8}
+            className="font-mono text-xs"
+            placeholder={'{ "posts": [ { "channel": "instagram", "format": "reel", "week": 1, "caption": "..." } ] }'}
+          />
+          <Button
+            type="button"
+            onClick={handleImport}
+            disabled={isPending || !importJson.trim()}
+            className="h-11 px-5"
+          >
+            {isPending ? 'Importing…' : 'Import as drafts'}
+          </Button>
+          {importResult &&
+            (importResult.ok ? (
+              <div className="text-sm">
+                <p className="text-muted-foreground">
+                  Imported {importResult.created} {importResult.created === 1 ? 'post' : 'posts'} as drafts
+                  {importResult.rejected && importResult.rejected.length > 0
+                    ? `, ${importResult.rejected.length} rejected:`
+                    : '.'}
+                </p>
+                {importResult.rejected && importResult.rejected.length > 0 && (
+                  <ul className="mt-2 space-y-1">
+                    {importResult.rejected.map((r) => (
+                      <li key={r.index} className="text-destructive">
+                        Post {r.index + 1}: {r.reasons.join(', ')}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ) : (
+              <p className="text-sm text-destructive">{importResult.error}</p>
+            ))}
+        </div>
+      </details>
 
       {posts.length === 0 ? (
         <p className="rounded-[var(--radius-card)] border border-border bg-card p-10 text-center text-sm text-muted-foreground">

@@ -127,6 +127,69 @@ export async function generateCalendar(audience: MarketingAudience, weeks = 8): 
   return { ok: true, created: rows.length, flagged: flaggedCount }
 }
 
+export type ImportRejection = { index: number; reasons: string[] }
+export type ImportResult = { ok: boolean; error?: string; created?: number; rejected?: ImportRejection[] }
+
+// Import a calendar from pasted JSON instead of the model. Accepts either the
+// generator's shape { "posts": [ … ] } or a bare array [ … ] of the same posts.
+// Each post object:
+//   channel:       "instagram" | "tiktok" | "email"     (required)
+//   format:        "reel" | "carousel" | "story" | "post" | "email"  (required)
+//   week:          integer 1-12                          (required)
+//   caption:       string                                (required)
+//   scheduled_for: "YYYY-MM-DD" | null                   (optional)
+//   formula_name:  string (matched to an active formula) (optional)
+//   hashtags:      string[]                              (optional)
+//   script, shot_list, target_note, asset_note: string | null        (optional)
+// Posts that pass validatePost + checkOriginality are inserted as drafts; the
+// rest are skipped and returned with their reasons (0-based index + reason list).
+export async function importCalendar(audience: MarketingAudience, json: string): Promise<ImportResult> {
+  await requireAdmin()
+  const parsedAudience = audienceSchema.safeParse(audience)
+  if (!parsedAudience.success) return { ok: false, error: 'Unknown audience.' }
+
+  let data: unknown
+  try {
+    data = JSON.parse(json)
+  } catch {
+    return { ok: false, error: 'That is not valid JSON.' }
+  }
+  const normalized = Array.isArray(data) ? { posts: data } : data
+  const parsed = generatedCalendarSchema.safeParse(normalized)
+  if (!parsed.success) {
+    return { ok: false, error: 'JSON does not match the post format. Expected an object with a "posts" array, or a bare array of posts.' }
+  }
+
+  const service = createServiceClient()
+  const { data: formulas } = await service.from('marketing_formulas').select('*').eq('active', true)
+  const active: MarketingFormula[] = formulas ?? []
+  const formulaIdByName = new Map(active.map((f) => [f.name, f.id]))
+  const sourceNotes = active.map((f) => f.source_note ?? '').filter(Boolean)
+
+  const rows: ReturnType<typeof toRow>[] = []
+  const rejected: ImportRejection[] = []
+  parsed.data.posts.forEach((post, index) => {
+    const reasons = screen(post, sourceNotes)
+    if (reasons.length > 0) {
+      rejected.push({ index, reasons })
+      return
+    }
+    const formulaId = post.formula_name ? (formulaIdByName.get(post.formula_name) ?? null) : null
+    rows.push(toRow(post, parsedAudience.data, formulaId, null))
+  })
+
+  if (rows.length > 0) {
+    const { error } = await service.from('marketing_posts').insert(rows)
+    if (error) {
+      console.error('Importing marketing posts failed:', error.message)
+      return { ok: false, error: 'Could not save the imported posts.' }
+    }
+    revalidatePath('/admin/marketing')
+  }
+
+  return { ok: true, created: rows.length, rejected }
+}
+
 // Ask the model for a single replacement piece for the same audience.
 async function regeneratePiece(
   piece: GeneratedPost,

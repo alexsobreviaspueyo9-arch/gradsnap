@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/dashboard/page-header'
 import { MarketingBoard } from '@/components/admin/marketing-board'
 import { MarketingFormulas } from '@/components/admin/marketing-formulas'
 import { AUDIENCE_BRIEFS } from '@/lib/marketing/audiences'
+import { isModelEnabled } from '@/lib/marketing/model'
 import { MARKETING_AUDIENCES, type MarketingAudience, type MarketingStatus } from '@/types/database'
 import type { MarketingPost, MarketingFormula } from '@/lib/marketing/types'
 
@@ -90,7 +91,7 @@ export default async function AdminMarketingPage({
         </p>
       )}
 
-      <MarketingBoard audience={audience} posts={(posts as MarketingPost[]) ?? []} />
+      <MarketingBoard audience={audience} posts={(posts as MarketingPost[]) ?? []} modelEnabled={isModelEnabled()} />
       <MarketingFormulas formulas={(formulas as MarketingFormula[]) ?? []} />
     </>
   )
