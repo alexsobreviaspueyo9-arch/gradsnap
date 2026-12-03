@@ -212,7 +212,8 @@ export async function importCalendar(audience: MarketingAudience, json: string):
     const { error } = await service.from('marketing_posts').insert(rows)
     if (error) {
       console.error('Importing marketing posts failed:', error.message)
-      return { ok: false, error: 'Could not save the imported posts.' }
+      // Admin-only tool: surface the DB message so the cause is visible.
+      return { ok: false, error: `Could not save the imported posts: ${error.message}` }
     }
     revalidatePath('/admin/marketing')
   }
