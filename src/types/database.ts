@@ -1,5 +1,6 @@
 import type { LeadSignals } from '@/lib/recruiting/scoring'
 import type { AdminOverride, RankWeights } from '@/lib/ranking/score'
+import type { CancellationBreakdown } from '@/lib/cancellation/engine'
 
 export const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
 export type Weekday = (typeof WEEKDAYS)[number]
@@ -12,6 +13,9 @@ export type BookingEmailKind =
   | 'client_confirmed'
   | 'reminder_48h'
   | 'reminder_day'
+  | 'reminder_7d'
+  | 'reminder_72h'
+  | 'reminder_24h'
 export type ReviewRemovalReason = 'personal_data' | 'abuse'
 export type WeeklyAvailability = Partial<Record<Weekday, { start: string; end: string }>>
 
@@ -565,6 +569,10 @@ export type Database = {
           reminder_48h_sent_at: string | null
           reminder_day_sent_at: string | null
           expired_at: string | null
+          cancelled_by: 'client' | 'photographer' | 'no_show' | null
+          cancelled_at: string | null
+          cancelled_late: boolean
+          cancellation_breakdown: CancellationBreakdown | null
           occurrence_start?: string | null
         }
         Insert: {
@@ -585,6 +593,10 @@ export type Database = {
           deposit_refunded_at?: string | null
           deposit_refund_id?: string | null
           payment_status?: 'pending' | 'paid'
+          cancelled_by?: 'client' | 'photographer' | 'no_show' | null
+          cancelled_at?: string | null
+          cancelled_late?: boolean
+          cancellation_breakdown?: CancellationBreakdown | null
         }
         Update: {
           id?: string
@@ -604,6 +616,10 @@ export type Database = {
           deposit_refund_id?: string | null
           payment_status?: 'pending' | 'paid'
           delivered_at?: string | null
+          cancelled_by?: 'client' | 'photographer' | 'no_show' | null
+          cancelled_at?: string | null
+          cancelled_late?: boolean
+          cancellation_breakdown?: CancellationBreakdown | null
         }
         Relationships: []
       }
@@ -1081,6 +1097,7 @@ export type Database = {
           base_price: number | null
           price_max: number | null
           payment_terms: string | null
+          photographer_email: string | null
         }[]
       }
       finalize_paid_booking: {
@@ -1189,7 +1206,7 @@ export type Database = {
         Returns: undefined
       }
       due_booking_reminders: {
-        Args: { p_kind: 'reminder_48h' | 'reminder_day' }
+        Args: { p_kind: 'reminder_48h' | 'reminder_day' | 'reminder_7d' | 'reminder_72h' | 'reminder_24h' }
         Returns: { booking_id: string }[]
       }
       public_photographers: {

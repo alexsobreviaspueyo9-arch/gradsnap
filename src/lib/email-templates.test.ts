@@ -111,28 +111,40 @@ describe('booking request emails', () => {
 describe('sessionReminderEmail', () => {
   it('says when, in New York time, without HTML from names', () => {
     const email = sessionReminderEmail({
-      clientName: 'Ava',
-      photographerName: 'Maya <b>Chen</b>',
+      recipientName: 'Ava',
+      otherPartyName: 'Maya <b>Chen</b>',
       date: '2026-12-12',
       startTime: '10:00:00',
-      kind: 'reminder_48h',
-      bookingsUrl: 'https://www.gradsnap.app/dashboard/client/bookings',
+      kind: 'reminder_7d',
+      dashboardUrl: 'https://www.gradsnap.app/dashboard/client/bookings',
     })
-    expect(email.subject).toBe('Your session is in two days with Maya <b>Chen</b>')
+    expect(email.subject).toBe('Your session is in one week with Maya <b>Chen</b>')
     expect(email.html).toContain('Saturday, December 12 at 10:00 (New York time)')
     expect(email.html).not.toContain('<b>Chen</b>')
     expect(email.text).toContain('https://www.gradsnap.app/dashboard/client/bookings')
   })
 
-  it('has a day-of version', () => {
-    const email = sessionReminderEmail({
-      clientName: 'Ava',
-      photographerName: 'Maya',
+  it('has 72h and 24h versions, addressed to either party', () => {
+    expect(
+      sessionReminderEmail({
+        recipientName: 'Ava',
+        otherPartyName: 'Maya',
+        date: '2026-12-12',
+        startTime: '10:00:00',
+        kind: 'reminder_72h',
+        dashboardUrl: 'https://x',
+      }).subject
+    ).toBe('Your session is in three days with Maya')
+
+    const toPhotographer = sessionReminderEmail({
+      recipientName: 'Maya',
+      otherPartyName: 'Ava',
       date: '2026-12-12',
       startTime: '10:00:00',
-      kind: 'reminder_day',
-      bookingsUrl: 'https://x',
+      kind: 'reminder_24h',
+      dashboardUrl: 'https://x',
     })
-    expect(email.subject).toBe('Today is your session with Maya')
+    expect(toPhotographer.subject).toBe('Your session is tomorrow with Ava')
+    expect(toPhotographer.html).toContain('Hi Maya')
   })
 })

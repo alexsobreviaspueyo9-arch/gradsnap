@@ -23,7 +23,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
   // Backstop for the on-read sweep: expire requests nobody looked at.
   const { data: expired } = await createServiceClient().rpc('expire_stale_bookings')
-  const reminder48h = await sendDueReminders('reminder_48h')
-  const reminderDay = await sendDueReminders('reminder_day')
-  return NextResponse.json({ expired: expired ?? 0, reminder48h, reminderDay })
+  const reminder7d = await sendDueReminders('reminder_7d')
+  const reminder72h = await sendDueReminders('reminder_72h')
+  const reminder24h = await sendDueReminders('reminder_24h')
+  return NextResponse.json({ expired: expired ?? 0, reminder7d, reminder72h, reminder24h })
 }

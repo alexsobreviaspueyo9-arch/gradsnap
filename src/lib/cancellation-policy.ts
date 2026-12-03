@@ -29,6 +29,23 @@ export const PHOTOGRAPHER_PENALTIES = [
 ] as const
 export const PHOTOGRAPHER_LATE_PENALTY = 100
 
+// Stripe keeps its processing fee on refunds, so a photographer's penalty is
+// floored at that unrecovered fee (the platform is never left out of pocket).
+export const STRIPE_FEE_RATE = 0.029
+export const STRIPE_FEE_FIXED = 0.3
+
+// One free reschedule, only this far ahead; later it's a cancel + new booking.
+export const RESCHEDULE_FREE_DAYS = 7
+export const MAX_FREE_RESCHEDULES = 1
+
+// A cancellation under this window is "late"; a photographer with this many late
+// cancellations in a season has their listing paused.
+export const LATE_CANCEL_HOURS = 72
+export const LATE_CANCEL_PAUSE_THRESHOLD = 3
+
+// 15% commission on what the photographer keeps (GradSnap bookings).
+export const COMMISSION_ON_KEEP = 0.15
+
 export type Canceller = 'client' | 'photographer' | 'no_show'
 
 export type Refund = {

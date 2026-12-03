@@ -2,6 +2,7 @@
 
 import { after } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/service'
 import { sendBookingConfirmedEmail } from '@/lib/booking-emails'
 import { getStripe } from '@/lib/stripe'
 import { sendEmail } from '@/lib/resend'
@@ -9,6 +10,10 @@ import {
   sessionCompletedBalanceEmail,
   bookingCancelledRefundedEmail,
 } from '@/lib/email-templates'
+import { zonedDateTime } from '@/lib/date'
+import { computeCancellation, isLateCancellation } from '@/lib/cancellation/engine'
+import { lateCancellationCount, LATE_CANCEL_PAUSE_THRESHOLD } from '@/lib/ranking/reliability'
+import type { CancellationBreakdown } from '@/lib/cancellation/engine'
 
 async function loadOwnedBooking(bookingId: string) {
   const supabase = await createClient()
@@ -164,7 +169,7 @@ export async function setBookingPaymentStatus(
 }
 
 export async function cancelBooking(bookingId: string): Promise<void> {
-  const { supabase, booking, client, photographer } =
+  const { supabase, booking, slot, client, photographer } =
     await loadOwnedBooking(bookingId)
 
   let refundId: string | null = null
@@ -179,10 +184,33 @@ export async function cancelBooking(bookingId: string): Promise<void> {
     refundId = refund.id
   }
 
+  // The photographer is cancelling. Flag the cancellation, mark whether it is
+  // "late" (feeds reliability + the pause rule) and, when payments are on, store
+  // the computed money breakdown. All dormant-safe when PAYMENTS_ENABLED=false.
+  const now = new Date()
+  const sessionStart = zonedDateTime(slot.date, slot.start_time.slice(0, 5))
+  const late = isLateCancellation(sessionStart, now)
+
+  let breakdown: CancellationBreakdown | null = null
+  if (process.env.PAYMENTS_ENABLED === 'true') {
+    const sessionPrice = Number(
+      booking.package_price ?? (booking.deposit_amount ?? 0) + (booking.balance_amount ?? 0)
+    )
+    breakdown = computeCancellation(
+      { sessionStart, bookedAt: new Date(booking.created_at), sessionPrice },
+      'photographer',
+      now
+    )
+  }
+
   const { error } = await supabase
     .from('bookings')
     .update({
       status: 'cancelled',
+      cancelled_by: 'photographer',
+      cancelled_at: now.toISOString(),
+      cancelled_late: late,
+      cancellation_breakdown: breakdown,
       ...(refundId
         ? {
             deposit_refunded_at: new Date().toISOString(),
@@ -198,6 +226,20 @@ export async function cancelBooking(bookingId: string): Promise<void> {
     .from('availability_slots')
     .update({ is_booked: false })
     .eq('id', booking.slot_id)
+
+  // Reliability: at LATE_CANCEL_PAUSE_THRESHOLD late cancellations this season,
+  // pause the listing. Counting + pausing use the service client (the row is now
+  // flagged, so the count includes this cancellation).
+  if (late) {
+    const service = createServiceClient()
+    const lateCount = await lateCancellationCount(service, slot.photographer_id)
+    if (lateCount >= LATE_CANCEL_PAUSE_THRESHOLD) {
+      await service
+        .from('photographer_profiles')
+        .update({ listed: false })
+        .eq('id', slot.photographer_id)
+    }
+  }
 
   if (client.email && booking.deposit_amount != null) {
     const { subject, html } = bookingCancelledRefundedEmail({

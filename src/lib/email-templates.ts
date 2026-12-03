@@ -232,29 +232,40 @@ export function newMessageEmail(input: {
 }
 
 // 48 hours before and on the day of a confirmed session (cron, idempotent).
+export type ReminderKind = 'reminder_7d' | 'reminder_72h' | 'reminder_24h' | 'reminder_48h' | 'reminder_day'
+
+const REMINDER_LEAD: Record<ReminderKind, string> = {
+  reminder_7d: 'Your session is in one week',
+  reminder_72h: 'Your session is in three days',
+  reminder_24h: 'Your session is tomorrow',
+  reminder_48h: 'Your session is in two days',
+  reminder_day: 'Today is your session',
+}
+
+// Sent to either party (addressed to recipientName, naming the other party).
 export function sessionReminderEmail(input: {
-  clientName: string
-  photographerName: string
+  recipientName: string
+  otherPartyName: string
   date: string
   startTime: string
-  kind: 'reminder_48h' | 'reminder_day'
-  bookingsUrl: string
+  kind: ReminderKind
+  dashboardUrl: string
 }): { subject: string; html: string; text: string } {
   const when = `${sessionTime(input.date, input.startTime)} (New York time)`
-  const lead = input.kind === 'reminder_day' ? 'Today is your session' : 'Your session is in two days'
-  const photographer = input.photographerName.replace(/[\r\n]+/g, ' ')
+  const lead = REMINDER_LEAD[input.kind]
+  const other = input.otherPartyName.replace(/[\r\n]+/g, ' ')
   return {
-    subject: `${lead} with ${photographer}`,
+    subject: `${lead} with ${other}`,
     html: wrapper(`
-      <p>Hi ${escapeHtml(input.clientName)},</p>
-      <p>${escapeHtml(lead)} with <strong>${escapeHtml(photographer)}</strong>:
+      <p>Hi ${escapeHtml(input.recipientName)},</p>
+      <p>${escapeHtml(lead)} with <strong>${escapeHtml(other)}</strong>:
       <strong>${escapeHtml(when)}</strong>.</p>
-      <p><a href="${escapeHtml(input.bookingsUrl)}">See your booking and message your photographer</a>.</p>
+      <p><a href="${escapeHtml(input.dashboardUrl)}">See the booking and send a message</a>.</p>
     `),
     text: [
-      `Hi ${input.clientName},`,
-      `${lead} with ${photographer}: ${when}.`,
-      `See your booking: ${input.bookingsUrl}`,
+      `Hi ${input.recipientName},`,
+      `${lead} with ${other}: ${when}.`,
+      `See the booking: ${input.dashboardUrl}`,
     ].join('\n\n'),
   }
 }

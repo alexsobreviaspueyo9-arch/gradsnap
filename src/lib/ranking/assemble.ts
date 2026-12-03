@@ -7,6 +7,7 @@ import 'server-only'
 import { createServiceClient } from '@/lib/supabase/service'
 import type { CardStats } from '@/lib/photographer-cards'
 import { rank, DEFAULT_WEIGHTS, type RankablePhotographer, type RankConfig } from './score'
+import { lateCancellationCounts } from './reliability'
 
 const EXPOSURE_WINDOW_DAYS = 30
 
@@ -26,22 +27,22 @@ export async function activeConfig(
 }
 
 // Order the given photographers for this viewer/day. `cardStats` carries rating +
-// response hours; `cancellations` (recent late cancels per photographer) comes
-// from the reliability source and defaults to 0.
+// response hours; late-cancellation counts (the reliability signal) are read from
+// the bookings table so rank() penalises recently-unreliable photographers.
 export async function assembleRanking(params: {
   photographerIds: string[]
   cardStats: Record<string, CardStats>
-  cancellations?: Record<string, number>
   seed: string
 }): Promise<RankingResult> {
   const ids = [...new Set(params.photographerIds)]
   if (ids.length === 0) return { order: [], version: 0 }
 
   const service = createServiceClient()
-  const [{ config, version }, impressions, overrides] = await Promise.all([
+  const [{ config, version }, impressions, overrides, cancellations] = await Promise.all([
     activeConfig(service),
     recentImpressions(service, ids),
     adminOverrides(service, ids),
+    lateCancellationCounts(service, ids),
   ])
 
   const photographers: RankablePhotographer[] = ids.map((id) => ({
@@ -50,7 +51,7 @@ export async function assembleRanking(params: {
     rating: params.cardStats[id]?.ratingAvg ?? null,
     responseHours: params.cardStats[id]?.responseHours ?? null,
     recentImpressions: impressions[id] ?? 0,
-    recentCancellations: params.cancellations?.[id] ?? 0,
+    recentCancellations: cancellations[id] ?? 0,
     override: overrides[id] ?? null,
   }))
 
