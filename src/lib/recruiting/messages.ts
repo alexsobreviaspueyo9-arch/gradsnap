@@ -72,6 +72,15 @@ function emailFooter(config: DraftConfig): string {
   return `\n\n— ${config.senderName}\n${config.senderAddress}\nNot interested? Reply "stop" and we won't contact you again.`
 }
 
+// Append the sign-up link and the channel's required footer/opt-out to a message
+// core. Shared by the template and the model path so both carry the CAN-SPAM
+// address (email) or the opt-out line (DM).
+export function wrapDraftBody(core: string, channel: DraftChannel, config: DraftConfig): string {
+  return channel === 'email'
+    ? `${core}\n\n${config.signupLink}${emailFooter(config)}`
+    : `${core}\n\n${config.signupLink}\n\nReply "stop" to opt out.`
+}
+
 export function buildDraft(opts: {
   name: string
   note?: string | null
@@ -94,13 +103,10 @@ export function buildDraft(opts: {
 
   const greeting = `Hi ${firstName(name)},`
   const core = `${greeting}\n\n${opener(variant, note)}\n\n${COMPARISON}\n\n${OFFER}\n\n${ASK}`
-
-  if (isEmail) {
-    return {
-      subject: variant === 'A' ? 'Graduation bookings on GradSnap' : `${firstName(name)}, join GradSnap for grad season`,
-      body: `${core}\n\n${config.signupLink}${emailFooter(config)}`,
-    }
-  }
-  // Instagram DM: no subject, no physical address, short opt-out line.
-  return { subject: null, body: `${core}\n\n${config.signupLink}\n\nReply "stop" to opt out.` }
+  const subject = isEmail
+    ? variant === 'A'
+      ? 'Graduation bookings on GradSnap'
+      : `${firstName(name)}, join GradSnap for grad season`
+    : null
+  return { subject, body: wrapDraftBody(core, channel, config) }
 }

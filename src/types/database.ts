@@ -717,6 +717,69 @@ export type Database = {
         }
         Relationships: []
       }
+      draft_feedback: {
+        Row: {
+          id: string
+          draft_id: string | null
+          lead_id: string | null
+          zona: string | null
+          original_text: string
+          final_text: string
+          diff: string
+          technique_tags: string[]
+          outcome: 'replied' | 'interested' | 'signed_up' | 'declined' | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          draft_id?: string | null
+          lead_id?: string | null
+          zona?: string | null
+          original_text: string
+          final_text: string
+          diff: string
+          technique_tags?: string[]
+          outcome?: 'replied' | 'interested' | 'signed_up' | 'declined' | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          draft_id?: string | null
+          lead_id?: string | null
+          zona?: string | null
+          original_text?: string
+          final_text?: string
+          diff?: string
+          technique_tags?: string[]
+          outcome?: 'replied' | 'interested' | 'signed_up' | 'declined' | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      learned_rules: {
+        Row: {
+          id: string
+          text: string
+          status: 'active' | 'retired'
+          source_ids: string[]
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          text: string
+          status?: 'active' | 'retired'
+          source_ids?: string[]
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          text?: string
+          status?: 'active' | 'retired'
+          source_ids?: string[]
+          created_at?: string
+        }
+        Relationships: []
+      }
       recruiting_suppressions: {
         Row: {
           id: string

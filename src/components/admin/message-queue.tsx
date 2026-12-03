@@ -100,6 +100,7 @@ function ObjectionPanel() {
 
 function MessageCard({ message }: { message: QueueMessage }) {
   const [body, setBody] = useState(message.body)
+  const [sent, setSent] = useState(message.body)
   const [isPending, startTransition] = useTransition()
   const [note, setNote] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
@@ -153,13 +154,33 @@ function MessageCard({ message }: { message: QueueMessage }) {
             Approve
           </Button>
         )}
-        <Button type="button" size="sm" className="h-9 px-3" disabled={isPending} onClick={() => act(() => markMessageSent(message.id))}>
-          Mark sent
-        </Button>
         <Button type="button" variant="ghost" size="sm" className="h-9 px-3 text-destructive hover:bg-destructive/10" disabled={isPending} onClick={() => act(() => setMessageStatus(message.id, 'rejected'))}>
           Reject
         </Button>
         {note && <span className="text-xs text-destructive">{note}</span>}
+      </div>
+
+      {/* Paste the message actually sent; saving records it and marks the lead sent. */}
+      <div className="mt-3 border-t border-border pt-3">
+        <label htmlFor={`sent-${message.id}`} className="text-sm font-medium">
+          Message you sent
+        </label>
+        <Textarea
+          id={`sent-${message.id}`}
+          className="mt-1"
+          rows={4}
+          value={sent}
+          onChange={(e) => setSent(e.target.value)}
+        />
+        <Button
+          type="button"
+          size="sm"
+          className="mt-2 h-9 px-3"
+          disabled={isPending}
+          onClick={() => act(() => markMessageSent(message.id, sent))}
+        >
+          Save sent
+        </Button>
       </div>
     </li>
   )

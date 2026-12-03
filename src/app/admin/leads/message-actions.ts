@@ -3,10 +3,21 @@
 import { revalidatePath } from 'next/cache'
 import { requireAdmin } from '@/lib/admin'
 import { createServiceClient } from '@/lib/supabase/service'
-import { buildDraft, draftTechniqueTags, type DraftChannel } from '@/lib/recruiting/messages'
+import { buildDraft, draftTechniqueTags, wrapDraftBody, type DraftChannel } from '@/lib/recruiting/messages'
 import { draftConfig } from '@/lib/recruiting/config'
 import { isSuppressed, suppressionFor, type Suppression } from '@/lib/recruiting/suppression'
-import { MESSAGE_VARIANTS, type MessageStatus } from '@/types/database'
+import { validateDraft } from '@/lib/recruiting/facts'
+import { isModelEnabled, draftWithModel } from '@/lib/recruiting/model'
+import { DRAFT_SYSTEM, draftUserPrompt } from '@/lib/recruiting/draft-prompt'
+import {
+  getActiveRules,
+  getExamples,
+  recordSentFeedback,
+  type FeedbackOutcome,
+} from '@/lib/recruiting/learning-runner'
+import { MESSAGE_VARIANTS, type LeadEstado, type MessageStatus } from '@/types/database'
+
+const MODEL_ATTEMPTS = 2 // model draft + one regeneration, then fall back to the template.
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -19,6 +30,47 @@ async function suppressionList(
   return data ?? []
 }
 
+// A model-written draft for one variant, wrapped with the channel footer and
+// validated. Regenerates once; returns null if it never passes (caller falls
+// back to the template). Only reached when a model is configured.
+async function modelDraft(args: {
+  lead: { nombre: string; motivo_encaje: string | null; zona: string | null }
+  channel: DraftChannel
+  variant: 'A' | 'B'
+  tags: string[]
+  rules: string[]
+  examples: string[]
+  config: ReturnType<typeof draftConfig>
+}): Promise<{ body: string } | null> {
+  const prompt = draftUserPrompt(
+    { name: args.lead.nombre, note: args.lead.motivo_encaje, city: args.lead.zona, channel: args.channel, techniques: args.tags },
+    args.rules,
+    args.examples
+  )
+  for (let i = 0; i < MODEL_ATTEMPTS; i++) {
+    const text = await draftWithModel(DRAFT_SYSTEM, prompt)
+    if (!text) continue
+    const body = wrapDraftBody(text, args.channel, args.config)
+    if (validateDraft(body).ok) return { body }
+  }
+  return null
+}
+
+// Map a lead's current state to a feedback outcome (null until there's a signal).
+function outcomeFromEstado(estado: LeadEstado | null | undefined): FeedbackOutcome | null {
+  switch (estado) {
+    case 'respondio':
+      return 'replied'
+    case 'cuenta_creada':
+    case 'perfil_completo':
+      return 'signed_up'
+    case 'no_contactar':
+      return 'declined'
+    default:
+      return null
+  }
+}
+
 // Create fresh A/B drafts for every channel the lead has a contact on. Replaces
 // any existing first-touch drafts; never touches approved/sent messages. Blocked
 // if the lead is on the do-not-contact list.
@@ -29,7 +81,7 @@ export async function generateDrafts(leadId: string): Promise<Result> {
   const supabase = createServiceClient()
   const { data: lead } = await supabase
     .from('leads')
-    .select('id, nombre, motivo_encaje, contact_email, website, instagram_handle')
+    .select('id, nombre, motivo_encaje, zona, contact_email, website, instagram_handle')
     .eq('id', leadId)
     .single()
   if (!lead) return { error: 'Lead not found.' }
@@ -46,16 +98,33 @@ export async function generateDrafts(leadId: string): Promise<Result> {
   // Clear old first-touch drafts only.
   await supabase.from('lead_messages').delete().eq('lead_id', leadId).eq('follow_up_number', 0).eq('status', 'draft')
 
-  const rows = channels.flatMap((channel) =>
-    MESSAGE_VARIANTS.map((variant) => ({
-      lead_id: leadId,
-      channel,
-      variant,
-      follow_up_number: 0,
-      status: 'draft' as const,
-      technique_tags: draftTechniqueTags(variant),
-      body: buildDraft({ name: lead.nombre, note: lead.motivo_encaje, channel, variant, config: draftConfig(channel) }).body,
-    }))
+  // The model path (only when configured) reuses the same facts, active rules and
+  // recent examples for every variant; the deterministic template needs none.
+  const useModel = isModelEnabled()
+  const rules = useModel ? await getActiveRules(supabase) : []
+  const examples = useModel ? await getExamples(supabase, lead.zona) : []
+
+  const rows = await Promise.all(
+    channels.flatMap((channel) =>
+      MESSAGE_VARIANTS.map(async (variant) => {
+        const tags = draftTechniqueTags(variant)
+        const config = draftConfig(channel)
+        const template = buildDraft({ name: lead.nombre, note: lead.motivo_encaje, channel, variant, config }).body
+        const drafted = useModel
+          ? await modelDraft({ lead, channel, variant, tags, rules, examples, config })
+          : null
+        return {
+          lead_id: leadId,
+          channel,
+          variant,
+          follow_up_number: 0,
+          status: 'draft' as const,
+          technique_tags: tags,
+          body: drafted?.body ?? template,
+          flagged: drafted ? false : useModel, // model was on but could not produce a valid draft
+        }
+      })
+    )
   )
   const { error } = await supabase.from('lead_messages').insert(rows)
   if (error) {
@@ -90,9 +159,11 @@ export async function setMessageStatus(messageId: string, status: Extract<Messag
   return { error: null }
 }
 
-// Marks a message sent by hand. Enforces the daily send cap and moves the lead
-// to "contacted".
-export async function markMessageSent(messageId: string): Promise<Result> {
+// Marks a message sent by hand. `finalText` is what the admin actually sent
+// (pasted in the "Message you sent" field); when given it's stored as feedback
+// with the diff against the draft. Enforces the daily send cap and moves the
+// lead to "contacted".
+export async function markMessageSent(messageId: string, finalText?: string): Promise<Result> {
   await requireAdmin()
   if (!UUID_RE.test(messageId)) return { error: 'Invalid message.' }
 
@@ -109,13 +180,30 @@ export async function markMessageSent(messageId: string): Promise<Result> {
     .gte('sent_at', since.toISOString())
   if ((count ?? 0) >= cap) return { error: `Daily send cap reached (${cap}). Raise it in settings or send tomorrow.` }
 
-  const { data: msg, error } = await supabase
+  const { data: msg } = await supabase
+    .from('lead_messages')
+    .select('id, lead_id, body, technique_tags')
+    .eq('id', messageId)
+    .single()
+  if (!msg) return { error: "Couldn't find that message." }
+
+  const { error } = await supabase
     .from('lead_messages')
     .update({ status: 'sent', sent_at: new Date().toISOString() })
     .eq('id', messageId)
-    .select('lead_id')
-    .single()
-  if (error || !msg) return { error: "Couldn't mark it sent. Try again." }
+  if (error) return { error: "Couldn't mark it sent. Try again." }
+
+  // Snapshot the lead for feedback (zone, current outcome) before advancing it.
+  const { data: lead } = await supabase.from('leads').select('estado, zona').eq('id', msg.lead_id).single()
+  await recordSentFeedback(supabase, {
+    draftId: msg.id,
+    leadId: msg.lead_id,
+    zona: lead?.zona ?? null,
+    originalText: msg.body,
+    finalText: finalText?.trim() || msg.body,
+    techniqueTags: msg.technique_tags ?? [],
+    outcome: outcomeFromEstado(lead?.estado),
+  })
 
   // Advance the lead to "contacted" if it's still earlier than that.
   await supabase
