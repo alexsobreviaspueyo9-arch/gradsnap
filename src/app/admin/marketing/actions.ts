@@ -316,6 +316,32 @@ export async function markPosted(id: string, postedUrl: string | null): Promise<
   return { ok: true }
 }
 
+// Design step: mark a rendered post as published, saving today's date (NY).
+export async function markPublished(id: string): Promise<{ ok: boolean }> {
+  await requireAdmin()
+  await createServiceClient()
+    .from('marketing_posts')
+    .update({ status: 'posted', published_at: nyToday() })
+    .eq('id', id)
+  revalidatePath('/admin/marketing')
+  return { ok: true }
+}
+
+// Upload an optional photo background to the admin-only bucket, keyed by post id.
+// Never fetches images from anywhere — the admin picks the file.
+export async function uploadMarketingAsset(postId: string, formData: FormData): Promise<{ ok: boolean; error?: string }> {
+  await requireAdmin()
+  const file = formData.get('file')
+  if (!(file instanceof File) || file.size === 0) return { ok: false, error: 'No file selected.' }
+  if (!file.type.startsWith('image/')) return { ok: false, error: 'The asset must be an image.' }
+  const { error } = await createServiceClient()
+    .storage.from('marketing-assets')
+    .upload(postId, file, { upsert: true, contentType: file.type })
+  if (error) return { ok: false, error: `Upload failed: ${error.message}` }
+  revalidatePath('/admin/marketing')
+  return { ok: true }
+}
+
 // ---- Formula actions ------------------------------------------------------
 
 const formulaSchema = z.object({
