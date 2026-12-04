@@ -50,7 +50,7 @@ export function SiteFooter() {
 
           <nav aria-label="Contact" className="flex flex-col items-start gap-1">
             <span className={headingClass}>Contact</span>
-            <Link href={SITE_CONTACT.path} className={linkClass}>
+            <Link href={`${SITE_CONTACT.path}#contact`} className={linkClass}>
               Contact us
             </Link>
             <a href={`mailto:${SITE_CONTACT.email}`} className={linkClass}>

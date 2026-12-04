@@ -8,7 +8,8 @@ export async function sendEmail(input: {
   subject: string
   html: string
   text?: string
-}): Promise<void> {
+  replyTo?: string
+}): Promise<boolean> {
   const resend = new Resend(process.env.RESEND_API_KEY!)
   const { error } = await resend.emails.send({
     from: FROM,
@@ -16,9 +17,12 @@ export async function sendEmail(input: {
     subject: input.subject,
     html: input.html,
     text: input.text,
+    replyTo: input.replyTo,
   })
 
   if (error) {
     console.error('Resend send failed:', error)
+    return false
   }
+  return true
 }
