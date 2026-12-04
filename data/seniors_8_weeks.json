@@ -15,7 +15,12 @@
   "script": "Slide 1: 'Graduation photos, at your favorite campus spot.' Slide 2: 'Local photographers. You pick the spot and the time.' Slide 3: 'Coming this spring. Follow for the launch.'",
   "shot_list": "3 simple slides, maroon and orange brand colors, no photos of people. Use a real campus photo you took yourself as the background of slide 1.",
   "target_note": "Account intro post. Do not name the opening date.",
-  "asset_note": "Own campus photo taken by Alex"
+  "asset_note": "Own campus photo taken by Alex",
+  "slides": [
+   { "headline": "Graduation photos, at your favorite campus spot", "sub": "" },
+   { "headline": "Local photographers", "sub": "You pick the spot and the time" },
+   { "headline": "Coming this spring", "sub": "Follow for the launch" }
+  ]
  },
  {
   "audience": "seniors",
@@ -285,7 +290,14 @@
   "script": "Three slides with simple icons, one per step. Last slide: waitlist link in bio.",
   "shot_list": "Brand graphics only.",
   "target_note": "Say 'will work'. Instant booking depends on payments being live.",
-  "asset_note": "Brand graphics, no people"
+  "asset_note": "Brand graphics, no people",
+  "slides": [
+   { "headline": "How it will work", "sub": "" },
+   { "headline": "1", "sub": "Pick a campus spot" },
+   { "headline": "2", "sub": "Choose a time and photographer" },
+   { "headline": "3", "sub": "Pay and you're booked" },
+   { "headline": "Join the waitlist", "sub": "Link in bio" }
+  ]
  },
  {
   "audience": "seniors",
