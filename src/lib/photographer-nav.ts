@@ -24,6 +24,7 @@ export const PHOTOGRAPHER_NAV: AccountNavItem[] = [
 
 // Admin account area (restyled to match the dashboard shell).
 export const ADMIN_NAV: AccountNavItem[] = [
+  { key: 'home', href: '/admin', label: 'Home', icon: Home, exact: true },
   { key: 'notifications', href: '/admin/notifications', label: 'Notification sends', icon: Bell },
   { key: 'calendar', href: '/admin/calendar', label: 'Calendar', icon: Calendar },
   { key: 'sessions', href: '/admin/sessions', label: 'Sessions booked', icon: Images },

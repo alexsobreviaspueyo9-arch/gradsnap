@@ -7,6 +7,7 @@ import { shouldAutoApprove, needsReminder } from '@/lib/delivery-maintenance'
 import { runDeliverReminders } from '@/lib/deliver-reminders'
 import { runFollowUps } from '@/lib/recruiting/follow-up-runner'
 import { runRecruitingTasks } from '@/lib/recruiting/tasks-runner'
+import { syncPlan } from '@/lib/plan/sync'
 import { deliveryApprovedNotification, deliveryReminderNotification } from '@/lib/notifications/templates'
 
 export const dynamic = 'force-dynamic'
@@ -37,6 +38,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   // stuck-detector and zero-bookings alert (section 4).
   const followUps = await runFollowUps(service)
   const tasks = await runRecruitingTasks(service)
+  // Daily fallback for the admin Home plan; the outcome lands in plan_sync.
+  await syncPlan()
 
   const { data: deliveries } = await service
     .from('deliveries')

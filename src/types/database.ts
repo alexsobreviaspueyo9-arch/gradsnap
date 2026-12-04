@@ -1025,6 +1025,78 @@ export type Database = {
         }
         Relationships: []
       }
+      plan_weeks: {
+        Row: { week: number; label: string; start_date: string; end_date: string; goal: string }
+        Insert: { week: number; label: string; start_date: string; end_date: string; goal?: string }
+        Update: { week?: number; label?: string; start_date?: string; end_date?: string; goal?: string }
+        Relationships: []
+      }
+      plan_tasks: {
+        Row: {
+          key: string
+          week: number
+          person: 'alex' | 'anthony' | 'shared'
+          title: string
+          steps: string[]
+          due: string | null
+          position: number
+          status: 'active' | 'removed'
+          first_seen_at: string
+          updated_at: string
+          done: boolean
+          done_by: string | null
+          done_at: string | null
+        }
+        Insert: {
+          key: string
+          week: number
+          person: 'alex' | 'anthony' | 'shared'
+          title: string
+          steps?: string[]
+          due?: string | null
+          position?: number
+          status?: 'active' | 'removed'
+          first_seen_at?: string
+          updated_at?: string
+          done?: boolean
+          done_by?: string | null
+          done_at?: string | null
+        }
+        Update: {
+          key?: string
+          week?: number
+          person?: 'alex' | 'anthony' | 'shared'
+          title?: string
+          steps?: string[]
+          due?: string | null
+          position?: number
+          status?: 'active' | 'removed'
+          first_seen_at?: string
+          updated_at?: string
+          done?: boolean
+          done_by?: string | null
+          done_at?: string | null
+        }
+        Relationships: []
+      }
+      plan_gates: {
+        Row: { n: number; date: string; text: string; owner: string }
+        Insert: { n: number; date: string; text: string; owner?: string }
+        Update: { n?: number; date?: string; text?: string; owner?: string }
+        Relationships: []
+      }
+      plan_sync: {
+        Row: { id: number; last_synced_at: string | null; doc_modified_time: string | null; error: string | null }
+        Insert: { id?: number; last_synced_at?: string | null; doc_modified_time?: string | null; error?: string | null }
+        Update: { id?: number; last_synced_at?: string | null; doc_modified_time?: string | null; error?: string | null }
+        Relationships: []
+      }
+      plan_seen: {
+        Row: { user_id: string; last_seen_at: string }
+        Insert: { user_id: string; last_seen_at?: string }
+        Update: { user_id?: string; last_seen_at?: string }
+        Relationships: []
+      }
       ranking_config: {
         Row: {
           id: string
