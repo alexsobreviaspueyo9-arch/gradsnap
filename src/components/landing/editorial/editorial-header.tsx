@@ -6,12 +6,12 @@ import { Menu, X } from 'lucide-react'
 import { SignupCta } from './signup-cta'
 
 // Center links (evenly spaced) between the wordmark and the auth actions. They
-// smooth-scroll to landing sections; Contact us goes to /contact#contact. On phones the
+// smooth-scroll to landing sections; Who we are goes to the top of /contact. On phones the
 // three links collapse into a hamburger menu so nothing overflows at 375px.
 const NAV_LINKS = [
   { label: 'How it works', href: '/#how-it-works' },
   { label: 'Common questions', href: '/#faq' },
-  { label: 'Contact us', href: '/contact#contact' },
+  { label: 'Who we are', href: '/contact' },
 ]
 
 const linkClass =
