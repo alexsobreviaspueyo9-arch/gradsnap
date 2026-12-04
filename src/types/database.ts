@@ -755,6 +755,93 @@ export type Database = {
         }
         Relationships: []
       }
+      dm_campaigns: {
+        Row: {
+          id: string
+          keyword: string
+          dm_text: string
+          public_reply_text: string | null
+          active: boolean
+          daily_cap: number
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          keyword: string
+          dm_text: string
+          public_reply_text?: string | null
+          active?: boolean
+          daily_cap?: number
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          keyword?: string
+          dm_text?: string
+          public_reply_text?: string | null
+          active?: boolean
+          daily_cap?: number
+          created_at?: string
+        }
+        Relationships: []
+      }
+      dm_log: {
+        Row: {
+          id: string
+          comment_id: string
+          campaign_id: string | null
+          ig_user_id: string | null
+          status: 'sent' | 'skipped' | 'failed' | 'capped'
+          error: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          comment_id: string
+          campaign_id?: string | null
+          ig_user_id?: string | null
+          status: 'sent' | 'skipped' | 'failed' | 'capped'
+          error?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          comment_id?: string
+          campaign_id?: string | null
+          ig_user_id?: string | null
+          status?: 'sent' | 'skipped' | 'failed' | 'capped'
+          error?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      ig_account: {
+        Row: {
+          ig_user_id: string
+          username: string | null
+          access_token_encrypted: string
+          expires_at: string | null
+          paused: boolean
+          created_at: string
+        }
+        Insert: {
+          ig_user_id: string
+          username?: string | null
+          access_token_encrypted: string
+          expires_at?: string | null
+          paused?: boolean
+          created_at?: string
+        }
+        Update: {
+          ig_user_id?: string
+          username?: string | null
+          access_token_encrypted?: string
+          expires_at?: string | null
+          paused?: boolean
+          created_at?: string
+        }
+        Relationships: []
+      }
       leads: {
         Row: {
           id: string

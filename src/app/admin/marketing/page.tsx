@@ -6,6 +6,8 @@ import { cn } from '@/lib/utils'
 import { PageHeader } from '@/components/dashboard/page-header'
 import { MarketingBoard } from '@/components/admin/marketing-board'
 import { MarketingFormulas } from '@/components/admin/marketing-formulas'
+import { DmAutomations } from '@/components/admin/dm-automations'
+import { isKillSwitchEnv } from '@/lib/marketing/dm'
 import { AUDIENCE_BRIEFS } from '@/lib/marketing/audiences'
 import { isModelEnabled } from '@/lib/marketing/model'
 import { MARKETING_AUDIENCES, type MarketingAudience, type MarketingStatus } from '@/types/database'
@@ -36,6 +38,11 @@ export default async function AdminMarketingPage({
   const { data: formulas } = await service.from('marketing_formulas').select('*').order('created_at')
   const { data: weekRows } = await service.from('marketing_posts').select('week').eq('audience', audience)
   const weeks = [...new Set((weekRows ?? []).map((r) => r.week))].sort((a, b) => a - b)
+
+  // Comment-to-DM automation (shown regardless of audience; it is account-wide).
+  const { data: dmCampaigns } = await service.from('dm_campaigns').select('*').order('created_at')
+  const { data: dmLog } = await service.from('dm_log').select('*').order('created_at', { ascending: false }).limit(50)
+  const { data: igAccount } = await service.from('ig_account').select('username, paused').maybeSingle()
 
   const audienceTabs = MARKETING_AUDIENCES.map((a) => ({ value: a, label: AUDIENCE_BRIEFS[a].label }))
   const statusTabs = [{ value: null, label: 'All' }, ...STATUSES.map((s) => ({ value: s, label: s }))]
@@ -129,6 +136,12 @@ export default async function AdminMarketingPage({
 
       <MarketingBoard audience={audience} posts={(posts as MarketingPost[]) ?? []} modelEnabled={isModelEnabled()} />
       <MarketingFormulas formulas={(formulas as MarketingFormula[]) ?? []} />
+      <DmAutomations
+        campaigns={dmCampaigns ?? []}
+        log={dmLog ?? []}
+        account={igAccount ?? null}
+        killSwitchEnv={isKillSwitchEnv()}
+      />
     </>
   )
 }

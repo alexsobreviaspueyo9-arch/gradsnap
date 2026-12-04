@@ -30,6 +30,19 @@ export const FACTS = {
   ],
 } as const
 
+// Automation policy. Humans publish every post by hand. The ONLY automated
+// outbound action allowed is a private reply (plus an optional public reply) to
+// someone who commented a configured keyword on one of OUR OWN posts. Everything
+// else is forbidden: no cold DMs, no follows, no likes, no replies to anyone who
+// did not comment the keyword, and no follow-gate. The DM is fixed, pre-approved
+// text (it must pass validatePost/validateDmText); nothing is AI-generated at
+// send time and nothing is personalized from the commenter's profile. A global
+// kill switch (DM_KILL_SWITCH env, or the account's paused flag) stops all sends.
+export const AUTOMATION_POLICY = {
+  allowed: 'Private reply (and optional public reply) to a keyword commenter on our own post, from pre-approved text.',
+  forbidden: ['cold DMs', 'follows', 'likes', 'replies to non-keyword commenters', 'follow-gate', 'AI-generated send-time text'],
+} as const
+
 // Forbidden-claim patterns. Each hit is a reason the post fails validation.
 export const FORBIDDEN_PATTERNS: { tag: string; re: RegExp }[] = [
   { tag: 'free', re: /\bfree\b/i },
