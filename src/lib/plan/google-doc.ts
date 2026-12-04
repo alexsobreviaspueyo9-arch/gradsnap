@@ -1,4 +1,4 @@
-import { GoogleAuth } from 'google-auth-library'
+import { JWT } from 'google-auth-library'
 
 // Read-only access to the plan doc with a service account (drive.readonly).
 // The key is only parsed in memory; never log it or put it in an error.
@@ -11,23 +11,28 @@ function docId(): string {
   return id
 }
 
-let auth: GoogleAuth | null = null
-function getAuth(): GoogleAuth {
+let auth: JWT | null = null
+function getAuth(): JWT {
   if (auth) return auth
   const raw = process.env.GOOGLE_SERVICE_ACCOUNT_JSON
   if (!raw) throw new Error('GOOGLE_SERVICE_ACCOUNT_JSON is not set.')
-  let credentials: { client_email?: string; private_key?: string }
+  let credentials: { client_email?: unknown; private_key?: unknown }
   try {
     credentials = JSON.parse(raw)
   } catch {
     throw new Error('GOOGLE_SERVICE_ACCOUNT_JSON is not valid JSON.')
   }
-  auth = new GoogleAuth({ credentials, scopes: ['https://www.googleapis.com/auth/drive.readonly'] })
+  const { client_email: email, private_key: key } = credentials
+  if (typeof email !== 'string' || typeof key !== 'string') {
+    throw new Error('GOOGLE_SERVICE_ACCOUNT_JSON has no client_email/private_key.')
+  }
+  auth = new JWT({ email, key, scopes: ['https://www.googleapis.com/auth/drive.readonly'] })
   return auth
 }
 
 async function get(url: string): Promise<Response> {
-  const token = await getAuth().getAccessToken()
+  const { token } = await getAuth().getAccessToken()
+  if (!token) throw new Error('Google returned no access token.')
   return fetch(url, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
 }
 
