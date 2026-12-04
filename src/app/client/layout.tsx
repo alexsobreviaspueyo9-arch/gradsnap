@@ -30,11 +30,11 @@ export default async function ClientLayout({ children }: { children: React.React
   return (
     <div className="dash-theme flex min-h-[100dvh] flex-col bg-background">
       <header className="border-b border-border">
-        <div className="mx-auto flex h-16 max-w-6xl items-center px-4 sm:px-6">
+        <div className="flex h-16 w-full items-center">
           <Wordmark href="/client/calendar" />
         </div>
       </header>
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 md:flex-row md:py-10">
+      <div className="flex w-full flex-1 flex-col gap-6 py-6 md:flex-row md:py-10">
         <AccountSidebar name={name} avatarUrl={null} unread={unread} variant="client" />
         <main id="main" className="min-w-0 flex-1">
           {children}
