@@ -16,11 +16,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <div className="dash-theme flex min-h-[100dvh] flex-col bg-background">
       <header className="border-b border-border">
-        <div className="flex h-16 w-full items-center">
+        <div className="flex h-16 w-full items-center px-6">
           <Wordmark href="/admin/sessions" />
         </div>
       </header>
-      <div className="flex w-full flex-1 flex-col gap-6 py-6 md:flex-row md:py-10">
+      <div className="flex w-full flex-1 flex-col gap-6 px-6 py-6 md:flex-row md:py-10">
         <AccountSidebar
           name="Admin"
           avatarUrl={null}
