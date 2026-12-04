@@ -2,18 +2,18 @@ import 'server-only'
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { SITE_URL } from '@/lib/site'
 
-// Minimal Meta "Instagram API with Instagram Login" client — only the calls the
-// comment-to-DM feature needs. Private reply, public comment reply, the OAuth
-// code->token exchange, and the 60-day long-lived token + refresh.
+// Minimal Meta client for the comment-to-DM feature, using "Instagram API with
+// Unified login" (Facebook Login for Business). The connected token is a
+// business token that works on graph.facebook.com; the Instagram messaging
+// endpoints keep the same paths there.
 //
-// NOTE: META_APP_ID / META_APP_SECRET here must be the *Instagram* app's ID and
-// secret (Meta App Dashboard -> Instagram -> API setup with Instagram login),
-// not the Facebook App ID. The same secret signs the webhook.
+// NOTE: META_APP_ID / META_APP_SECRET here are the *Facebook* App ID + App
+// Secret (App dashboard -> App settings -> Basic). The same secret signs the
+// webhook. META_LOGIN_CONFIG_ID is the id of the Facebook Login for Business
+// configuration (it carries the permissions + the Instagram asset picker).
 const GRAPH_VERSION = 'v23.0'
-const IG_GRAPH = `https://graph.instagram.com/${GRAPH_VERSION}`
-const IG_OAUTH_AUTHORIZE = 'https://www.instagram.com/oauth/authorize'
-const IG_OAUTH_TOKEN = 'https://api.instagram.com/oauth/access_token'
-const SCOPES = 'instagram_business_basic,instagram_business_manage_messages,instagram_business_manage_comments'
+const FB_GRAPH = `https://graph.facebook.com/${GRAPH_VERSION}`
+const FB_OAUTH_DIALOG = 'https://www.facebook.com/dialog/oauth'
 
 export const REDIRECT_URI = `${SITE_URL.replace(/\/+$/, '')}/api/instagram/callback`
 
@@ -25,6 +25,11 @@ function appId(): string {
 function appSecret(): string {
   const v = process.env.META_APP_SECRET
   if (!v) throw new Error('META_APP_SECRET not set')
+  return v
+}
+function configId(): string {
+  const v = process.env.META_LOGIN_CONFIG_ID
+  if (!v) throw new Error('META_LOGIN_CONFIG_ID not set')
   return v
 }
 
@@ -40,7 +45,7 @@ async function graphOk<T>(res: Response): Promise<T> {
 // Private reply to a comment: one DM, once per comment, within Meta's window.
 // An ineligible comment throws (logged as failed, never retried).
 export async function sendPrivateReply(igAccountId: string, accessToken: string, commentId: string, text: string): Promise<void> {
-  const res = await fetch(`${IG_GRAPH}/${igAccountId}/messages`, {
+  const res = await fetch(`${FB_GRAPH}/${igAccountId}/messages`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
     body: JSON.stringify({ recipient: { comment_id: commentId }, message: { text } }),
@@ -50,7 +55,7 @@ export async function sendPrivateReply(igAccountId: string, accessToken: string,
 
 // Optional public reply under the comment.
 export async function sendCommentReply(accessToken: string, commentId: string, text: string): Promise<void> {
-  const res = await fetch(`${IG_GRAPH}/${commentId}/replies`, {
+  const res = await fetch(`${FB_GRAPH}/${commentId}/replies`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
     body: JSON.stringify({ message: text }),
@@ -58,17 +63,20 @@ export async function sendCommentReply(accessToken: string, commentId: string, t
   await graphOk(res)
 }
 
-// --- OAuth (Instagram Login) --------------------------------------------------
+// --- OAuth (Unified / Facebook Login for Business) ---------------------------
 
+// The configuration carries permissions + the asset picker, so there is no scope
+// parameter. prompt=login so even an already-signed-in browser re-authenticates.
 export function buildAuthorizeUrl(state: string): string {
   const params = new URLSearchParams({
     client_id: appId(),
+    config_id: configId(),
     redirect_uri: REDIRECT_URI,
-    scope: SCOPES,
     response_type: 'code',
+    prompt: 'login',
     state,
   })
-  return `${IG_OAUTH_AUTHORIZE}?${params.toString()}`
+  return `${FB_OAUTH_DIALOG}?${params.toString()}`
 }
 
 // Signed, short-lived CSRF state for the connect round-trip.
@@ -92,55 +100,47 @@ export function verifyState(state: string | null): boolean {
   return age >= 0 && age <= 10 * 60 * 1000
 }
 
-// Short-lived token + the Instagram user id for the authenticated account.
-export async function exchangeCodeForToken(code: string): Promise<{ accessToken: string; userId: string }> {
-  const body = new URLSearchParams({
-    client_id: appId(),
-    client_secret: appSecret(),
-    grant_type: 'authorization_code',
-    redirect_uri: REDIRECT_URI,
-    code,
-  })
-  const res = await fetch(IG_OAUTH_TOKEN, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: body.toString(),
-  })
-  const data = await graphOk<{ access_token: string; user_id: number | string }>(res)
-  return { accessToken: data.access_token, userId: String(data.user_id) }
-}
-
-// Exchange the short-lived token for a ~60-day one.
-export async function getLongLivedToken(shortToken: string): Promise<{ accessToken: string; expiresIn: number }> {
-  const url = new URL(`${IG_GRAPH}/access_token`)
-  url.searchParams.set('grant_type', 'ig_exchange_token')
+// Exchange the OAuth code for the final business token (already long-lived; a
+// Unified login code yields the final token directly).
+export async function exchangeCodeForToken(code: string): Promise<{ accessToken: string }> {
+  const url = new URL(`${FB_GRAPH}/oauth/access_token`)
+  url.searchParams.set('client_id', appId())
   url.searchParams.set('client_secret', appSecret())
-  url.searchParams.set('access_token', shortToken)
-  const data = await graphOk<{ access_token: string; expires_in?: number }>(await fetch(url))
-  return { accessToken: data.access_token, expiresIn: data.expires_in ?? 5_184_000 }
+  url.searchParams.set('redirect_uri', REDIRECT_URI)
+  url.searchParams.set('code', code)
+  const data = await graphOk<{ access_token: string }>(await fetch(url))
+  return { accessToken: data.access_token }
 }
 
-// Refresh a long-lived token (valid again for ~60 days). Used by the cron.
-export async function refreshLongLivedToken(longToken: string): Promise<{ accessToken: string; expiresIn: number }> {
-  const url = new URL(`${IG_GRAPH}/refresh_access_token`)
-  url.searchParams.set('grant_type', 'ig_refresh_token')
-  url.searchParams.set('access_token', longToken)
-  const data = await graphOk<{ access_token: string; expires_in?: number }>(await fetch(url))
-  return { accessToken: data.access_token, expiresIn: data.expires_in ?? 5_184_000 }
-}
-
-// The connected account's own id + username, and subscribe it to comment/message
-// webhooks so events start arriving.
-export async function getMe(accessToken: string): Promise<{ userId: string; username: string | null }> {
-  const url = new URL(`${IG_GRAPH}/me`)
-  url.searchParams.set('fields', 'user_id,username')
+// The Instagram professional account(s) the client assigned during login. With a
+// Unified token `me` is the system user, so the account is named by id. Returns
+// the first assigned account.
+export async function getAssignedInstagramAccount(accessToken: string): Promise<{ userId: string; username: string | null }> {
+  const url = new URL(`${FB_GRAPH}/me/assigned_instagram_accounts`)
+  url.searchParams.set('fields', 'id,username')
   url.searchParams.set('access_token', accessToken)
-  const data = await graphOk<{ user_id?: string; id?: string; username?: string }>(await fetch(url))
-  return { userId: String(data.user_id ?? data.id), username: data.username ?? null }
+  const data = await graphOk<{ data?: { id: string; username?: string }[] }>(await fetch(url))
+  const first = data.data?.[0]
+  if (!first) {
+    throw new Error('No Instagram account is assigned to this login. Add it in the login configuration and connect again.')
+  }
+  return { userId: first.id, username: first.username ?? null }
 }
 
+// When the token expires (null = never). Read via debug_token, asked with the
+// app's own token. Used to show/refresh the stored expiry.
+export async function getTokenExpiry(accessToken: string): Promise<Date | null> {
+  const url = new URL(`${FB_GRAPH}/debug_token`)
+  url.searchParams.set('input_token', accessToken)
+  url.searchParams.set('access_token', `${appId()}|${appSecret()}`)
+  const data = await graphOk<{ data?: { expires_at?: number; is_valid?: boolean } }>(await fetch(url))
+  const expiresAt = data.data?.expires_at
+  return expiresAt ? new Date(expiresAt * 1000) : null
+}
+
+// Subscribe the Instagram account to comment webhooks so events start arriving.
 export async function subscribeToWebhooks(igAccountId: string, accessToken: string): Promise<void> {
-  const res = await fetch(`${IG_GRAPH}/${igAccountId}/subscribed_apps`, {
+  const res = await fetch(`${FB_GRAPH}/${igAccountId}/subscribed_apps`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
     body: JSON.stringify({ subscribed_fields: ['comments'] }),

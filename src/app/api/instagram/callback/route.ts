@@ -2,15 +2,16 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { SITE_URL } from '@/lib/site'
 import { createServiceClient } from '@/lib/supabase/service'
 import { encryptToken } from '@/lib/instagram/crypto'
-import { verifyState, exchangeCodeForToken, getLongLivedToken, getMe, subscribeToWebhooks } from '@/lib/instagram/meta'
+import { verifyState, exchangeCodeForToken, getAssignedInstagramAccount, getTokenExpiry, subscribeToWebhooks } from '@/lib/instagram/meta'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 const DONE = `${SITE_URL.replace(/\/+$/, '')}/admin/marketing`
 
-// OAuth callback: verify state, swap the code for a long-lived token, subscribe
-// the account to comment webhooks, and store the (encrypted) token.
+// OAuth callback (Unified login): verify state, swap the code for the business
+// token, find the assigned Instagram account, subscribe it to comment webhooks,
+// and store the (encrypted) token + its expiry.
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const p = request.nextUrl.searchParams
   if (p.get('error')) return NextResponse.redirect(`${DONE}?ig=denied`)
@@ -20,15 +21,19 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 
   try {
-    const { accessToken: shortToken } = await exchangeCodeForToken(code)
-    const { accessToken, expiresIn } = await getLongLivedToken(shortToken)
-    const { userId, username } = await getMe(accessToken)
+    const { accessToken } = await exchangeCodeForToken(code)
+    const { userId, username } = await getAssignedInstagramAccount(accessToken)
     await subscribeToWebhooks(userId, accessToken).catch(() => {}) // non-fatal; can retry from Meta
-    const expiresAt = new Date(Date.now() + expiresIn * 1000).toISOString()
+    const expiry = await getTokenExpiry(accessToken).catch(() => null)
     await createServiceClient()
       .from('ig_account')
       .upsert(
-        { ig_user_id: userId, username, access_token_encrypted: encryptToken(accessToken), expires_at: expiresAt },
+        {
+          ig_user_id: userId,
+          username,
+          access_token_encrypted: encryptToken(accessToken),
+          expires_at: expiry ? expiry.toISOString() : null,
+        },
         { onConflict: 'ig_user_id' }
       )
     return NextResponse.redirect(`${DONE}?ig=connected`)
