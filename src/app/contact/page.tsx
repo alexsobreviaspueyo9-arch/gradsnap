@@ -46,7 +46,7 @@ export default function ContactPage() {
       <EditorialHeader />
       <main id="main" className="flex-1 pt-16">
         {/* 1. Intro band (the page's only h1). */}
-        <section className="bg-[var(--ed-ink)] py-20 sm:py-28">
+        <section className="bg-[var(--ed-maroon-900)] py-20 sm:py-28">
           <div className={WRAP}>
             <p className={EYEBROW_DARK}>Who we are</p>
             <h1 className="ed-display mt-6 max-w-4xl text-[color:var(--ed-on-dark)]" style={{ fontSize: 'clamp(2.5rem, 7vw, 5rem)' }}>
@@ -140,7 +140,7 @@ export default function ContactPage() {
         </section>
 
         {/* 7. Contact. */}
-        <section id="contact" className="scroll-mt-16 bg-[var(--ed-ink)] py-20 sm:py-28">
+        <section id="contact" className="scroll-mt-16 bg-[var(--ed-maroon-900)] py-20 sm:py-28">
           <div className={`${WRAP} grid gap-12 md:grid-cols-2 md:gap-16`}>
             <div>
               <p className={EYEBROW_DARK}>Contact us</p>
