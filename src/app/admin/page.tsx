@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Inter_Tight } from 'next/font/google'
+import localFont from 'next/font/local'
 import { formatDistanceToNow } from 'date-fns'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin'
@@ -11,7 +11,15 @@ import type { Database } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
 
-const interTight = Inter_Tight({ subsets: ['latin'], weight: ['400', '500', '600', '700'] })
+// Self-hosted (latin subset from Google Fonts) so builds never depend on a Google download.
+const interTight = localFont({
+  src: [
+    { path: '../fonts/InterTight-400.woff2', weight: '400', style: 'normal' },
+    { path: '../fonts/InterTight-500.woff2', weight: '500', style: 'normal' },
+    { path: '../fonts/InterTight-600.woff2', weight: '600', style: 'normal' },
+    { path: '../fonts/InterTight-700.woff2', weight: '700', style: 'normal' },
+  ],
+})
 
 type Task = Database['public']['Tables']['plan_tasks']['Row']
 const PEOPLE = [
