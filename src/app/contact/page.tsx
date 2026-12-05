@@ -152,7 +152,9 @@ export default function ContactPage() {
               </p>
               <a
                 href={`mailto:${SITE_CONTACT.email}`}
-                className="mt-6 inline-flex min-h-11 items-center text-lg font-bold text-[color:var(--ed-on-dark)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ed-orange)]"
+                // Inline colour: in some browsers a stylesheet rule turned this link dark.
+                style={{ color: 'var(--ed-on-dark)' }}
+                className="mt-6 inline-flex min-h-11 items-center text-lg font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ed-orange)]"
               >
                 {SITE_CONTACT.email}
               </a>
