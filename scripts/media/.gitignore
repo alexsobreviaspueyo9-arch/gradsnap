@@ -1,0 +1,6 @@
+# Downloaded reference videos, AutoClip output, draft JSON, and the Python venv —
+# local only, never committed or deployed.
+refs/
+autoclip-out-*/
+drafts.json
+.venv/

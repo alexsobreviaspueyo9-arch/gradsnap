@@ -26,6 +26,10 @@ export const generatedPostSchema = z.object({
   shot_list: z.string().nullable().optional(),
   target_note: z.string().nullable().optional(),
   asset_note: z.string().nullable().optional(),
+  // Which marketing tool made or assisted this post (e.g. comfyui, cinematic-film, higgsfield-brief). Free-form.
+  tool: z.string().max(40).nullable().optional(),
+  // True when any visual is AI-generated; validatePost then requires the upload-label reminder in asset_note.
+  ai_generated: z.boolean().default(false),
   // Static-format slides rendered into images. Reels have none. sub may be empty.
   slides: z
     .array(z.object({ headline: z.string().min(1), sub: z.string().default('') }))
@@ -110,10 +114,15 @@ type ValidatablePost = {
   script?: string | null
   shot_list?: string | null
   asset_note?: string | null
+  ai_generated?: boolean
 }
 
 const VISUAL_REFERENCE = /\b(photo|image|footage|video|clip|b-roll|screenshot|screen recording|shot)\b/i
 const VISUAL_FORMATS: MarketingFormat[] = ['reel', 'carousel', 'story', 'post']
+// AI-generated visuals must carry this reminder in asset_note so the human turns on
+// Instagram's AI label at upload. The agent never renders AI people shown as real
+// students, customers or photographers (enforced in the comfyui/higgsfield-brief skills).
+export const AI_UPLOAD_LABEL = 'Turn on AI label on upload'
 
 // Forbidden claims anywhere in the copy; the Instagram hashtag cap; and the rule
 // that any post referencing an image or footage must carry an asset_note.
@@ -132,6 +141,10 @@ export function validatePost(post: ValidatablePost): PostValidation {
   const referencesAsset = VISUAL_FORMATS.includes(post.format) || VISUAL_REFERENCE.test(copy)
   if (referencesAsset && !(post.asset_note ?? '').trim()) {
     reasons.push('missing:asset_note')
+  }
+
+  if (post.ai_generated && !(post.asset_note ?? '').includes(AI_UPLOAD_LABEL)) {
+    reasons.push('ai:missing_upload_label')
   }
 
   return { ok: reasons.length === 0, reasons }

@@ -1,0 +1,3 @@
+# Local-only marketing media tools — never deploy to Vercel.
+scripts/media/
+workflows/comfy/

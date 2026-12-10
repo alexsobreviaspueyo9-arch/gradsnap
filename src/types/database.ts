@@ -698,6 +698,8 @@ export type Database = {
           shot_list: string | null
           target_note: string | null
           asset_note: string | null
+          tool: string | null
+          ai_generated: boolean
           consent_confirmed: boolean
           utm_url: string | null
           status: MarketingStatus
@@ -721,6 +723,8 @@ export type Database = {
           shot_list?: string | null
           target_note?: string | null
           asset_note?: string | null
+          tool?: string | null
+          ai_generated?: boolean
           consent_confirmed?: boolean
           utm_url?: string | null
           status?: MarketingStatus
@@ -744,6 +748,8 @@ export type Database = {
           shot_list?: string | null
           target_note?: string | null
           asset_note?: string | null
+          tool?: string | null
+          ai_generated?: boolean
           consent_confirmed?: boolean
           utm_url?: string | null
           status?: MarketingStatus

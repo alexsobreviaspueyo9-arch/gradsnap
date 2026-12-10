@@ -8,6 +8,7 @@ import {
   partitionNewPosts,
   generatedCalendarSchema,
   generatedPostSchema,
+  AI_UPLOAD_LABEL,
 } from './posts'
 
 const base = {
@@ -67,6 +68,31 @@ describe('validatePost — asset rule and hashtags', () => {
   it('does not cap hashtags on tiktok', () => {
     const r = validatePost({ channel: 'tiktok', format: 'post', caption: 'hi', hashtags: ['#a', '#b', '#c', '#d', '#e', '#f'], asset_note: 'x' })
     expect(r.reasons).not.toContain('hashtags:over_5_instagram')
+  })
+})
+
+describe('validatePost — AI-generated label', () => {
+  it('flags an AI-generated post whose asset_note lacks the upload-label reminder', () => {
+    const r = validatePost({ ...base, ai_generated: true, asset_note: 'AI background of a campus arch' })
+    expect(r.ok).toBe(false)
+    expect(r.reasons).toContain('ai:missing_upload_label')
+  })
+
+  it('passes an AI-generated post that carries the upload-label reminder', () => {
+    const r = validatePost({ ...base, ai_generated: true, asset_note: `AI background of a campus arch. ${AI_UPLOAD_LABEL}.` })
+    expect(r.ok).toBe(true)
+  })
+
+  it('does not require the label when the post is not AI-generated', () => {
+    expect(validatePost({ ...base, ai_generated: false }).ok).toBe(true)
+  })
+})
+
+describe('generatedPostSchema — ai fields', () => {
+  it('defaults ai_generated to false and leaves tool optional', () => {
+    const p = generatedPostSchema.parse({ channel: 'instagram', format: 'post', week: 1, caption: 'hi' })
+    expect(p.ai_generated).toBe(false)
+    expect(p.tool ?? null).toBeNull()
   })
 })
 
