@@ -69,6 +69,15 @@ async function main() {
 
   const posts = JSON.parse(readFileSync(resolve(root, 'data/seniors_8_weeks.json'), 'utf8'))
 
+  // The upsert matches on (audience, channel, format, week, formula); two posts
+  // sharing that key would make the match ambiguous, so reject it up front.
+  const keys = new Set()
+  for (const p of posts) {
+    const key = [p.audience || 'seniors', p.channel, p.format, p.week, p.formula ?? '-'].join('|')
+    if (keys.has(key)) throw new Error(`duplicate post identity in seed file: ${key}`)
+    keys.add(key)
+  }
+
   const { data: formulas, error: fErr } = await supabase.from('marketing_formulas').select('id, name')
   if (fErr) throw new Error(`cannot read marketing_formulas: ${fErr.message} (did you run the migrations?)`)
   const byName = new Map((formulas ?? []).map((f) => [f.name, f.id]))
@@ -94,14 +103,18 @@ async function main() {
       slides: p.slides ?? null,
     }
 
-    const { data: existing, error: selErr } = await supabase
+    // Match on the post's stable identity (not its date) so moving a
+    // scheduled_for in the JSON updates the existing row instead of orphaning
+    // it or colliding with another post that already sits on that date.
+    let query = supabase
       .from('marketing_posts')
       .select('id')
       .eq('audience', audience)
       .eq('channel', p.channel)
       .eq('format', p.format)
-      .eq('scheduled_for', p.scheduled_for ?? '')
-      .maybeSingle()
+      .eq('week', p.week)
+    query = formulaId ? query.eq('formula_id', formulaId) : query.is('formula_id', null)
+    const { data: existing, error: selErr } = await query.maybeSingle()
     if (selErr) throw new Error(`select failed: ${selErr.message}`)
 
     if (existing) {
