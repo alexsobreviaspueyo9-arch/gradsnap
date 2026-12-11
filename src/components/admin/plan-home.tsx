@@ -13,6 +13,8 @@ export type PlanTaskView = {
   due: string | null
   done: boolean
   isNew: boolean
+  rolledFromWeek?: number | null
+  isOverdue?: boolean
 }
 
 const DONE = '#167A42'
@@ -37,7 +39,19 @@ export function TaskRow({ task }: { task: PlanTaskView }) {
     <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
       <span className={done ? 'text-[#5C4A4F] line-through decoration-[#167A42]' : ''}>{task.title}</span>
       {task.due && (
-        <span className="rounded-full border border-[#E3DAD0] bg-white px-2 py-0.5 text-xs font-medium whitespace-nowrap">{task.due}</span>
+        <span
+          className={`rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap ${
+            task.isOverdue && !done ? 'border-[#A61B1B] text-[#A61B1B]' : 'border-[#E3DAD0] bg-white'
+          }`}
+        >
+          {task.due}
+          {task.isOverdue && !done ? ' · overdue' : ''}
+        </span>
+      )}
+      {task.rolledFromWeek != null && !done && (
+        <span className="rounded-full bg-[#F4ECE2] px-2 py-0.5 text-[11px] font-semibold text-[#5C4A4F] whitespace-nowrap">
+          Rolled over from Week {task.rolledFromWeek}
+        </span>
       )}
       {task.isNew && (
         <span className="rounded-full bg-[#FCE9E2] px-2 py-0.5 text-[11px] font-semibold tracking-wide text-[#7A2A12] whitespace-nowrap">

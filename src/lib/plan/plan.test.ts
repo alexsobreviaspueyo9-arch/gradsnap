@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { parsePlan, taskKey, unescapeMd } from './parse'
 import { planWrites, runSync, type PlanIO } from './sync-core'
 import { docToMarkdown } from './google-doc'
-import { countNew, pickCurrentWeek, nyToday } from './view'
+import { countNew, effectiveWeek, pickCurrentWeek, nyToday, rolloverCountsByPerson } from './view'
+import { zonedDateTime } from '@/lib/date'
 
 const fixture = readFileSync(new URL('../../../__fixtures__/plan.md', import.meta.url), 'utf8')
 const plan = parsePlan(fixture, 2026)
@@ -199,5 +200,64 @@ describe('view helpers', () => {
     // No plan_seen row: the first sync counts as seen.
     expect(countNew([t('2026-12-01T00:00:00Z'), t('2026-12-01T00:00:00Z')], null)).toBe(0)
     expect(countNew(tasks, null)).toBe(1)
+  })
+})
+
+describe('weekly rollover (effectiveWeek)', () => {
+  // Mon–Sun weeks; week N's Sunday is the boundary at 23:59 ET.
+  const weeks = [
+    { week: 1, start_date: '2027-01-04', end_date: '2027-01-10' }, // Sun 01-10
+    { week: 2, start_date: '2027-01-11', end_date: '2027-01-17' }, // Sun 01-17
+    { week: 3, start_date: '2027-01-18', end_date: '2027-01-24' }, // Sun 01-24
+    { week: 4, start_date: '2027-01-25', end_date: '2027-01-31' }, // Sun 01-31
+  ]
+  const task = { week: 1, done: false }
+
+  it('does not roll at Sunday 23:59 ET, rolls by 1 at Monday 00:01 ET', () => {
+    expect(effectiveWeek(task, weeks, zonedDateTime('2027-01-10', '23:59'))).toBe(1)
+    expect(effectiveWeek(task, weeks, zonedDateTime('2027-01-11', '00:01'))).toBe(2)
+  })
+
+  it('rolls forward one week per Sunday passed', () => {
+    // By Thu Jan 28 the Sundays 01-10, 01-17 and 01-24 have passed → +3.
+    expect(effectiveWeek(task, weeks, zonedDateTime('2027-01-28', '12:00'))).toBe(4)
+  })
+
+  it('clamps to the last plan week', () => {
+    expect(effectiveWeek(task, weeks, zonedDateTime('2027-06-01', '12:00'))).toBe(4)
+  })
+
+  it('keeps a checked task in its original week forever', () => {
+    expect(effectiveWeek({ week: 1, done: true }, weeks, zonedDateTime('2027-06-01', '12:00'))).toBe(1)
+  })
+
+  it('handles the March spring-forward Sunday (EST→EDT)', () => {
+    const marWeeks = [
+      { week: 10, start_date: '2027-03-08', end_date: '2027-03-14' }, // Sun 03-14 = DST change
+      { week: 11, start_date: '2027-03-15', end_date: '2027-03-21' },
+    ]
+    const t = { week: 10, done: false }
+    expect(effectiveWeek(t, marWeeks, zonedDateTime('2027-03-14', '23:59'))).toBe(10)
+    expect(effectiveWeek(t, marWeeks, zonedDateTime('2027-03-15', '00:01'))).toBe(11)
+  })
+
+  it('handles the November fall-back Sunday (EDT→EST)', () => {
+    const novWeeks = [
+      { week: 20, start_date: '2027-11-01', end_date: '2027-11-07' }, // Sun 11-07 = DST change
+      { week: 21, start_date: '2027-11-08', end_date: '2027-11-14' },
+    ]
+    const t = { week: 20, done: false }
+    expect(effectiveWeek(t, novWeeks, zonedDateTime('2027-11-07', '23:59'))).toBe(20)
+    expect(effectiveWeek(t, novWeeks, zonedDateTime('2027-11-08', '00:01'))).toBe(21)
+  })
+
+  it('counts rolled-over tasks per person (checked and current-week tasks excluded)', () => {
+    const tasks = [
+      { week: 1, person: 'alex', done: false }, // rolled
+      { week: 1, person: 'alex', done: true }, // checked, stays
+      { week: 2, person: 'anthony', done: false }, // rolled
+      { week: 4, person: 'alex', done: false }, // current week, not rolled yet
+    ]
+    expect(rolloverCountsByPerson(tasks, weeks, zonedDateTime('2027-01-28', '12:00'))).toEqual({ alex: 1, anthony: 1 })
   })
 })

@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
-import { daysBetween, isNewTask, isSyncStale, lastSeenFor, nyToday, pickCurrentWeek } from '@/lib/plan/view'
+import { daysBetween, effectiveWeek, isNewTask, isSyncStale, lastSeenFor, nyToday, pickCurrentWeek, rolloverCountsByPerson } from '@/lib/plan/view'
 import { NewBanner, SyncBar, TaskRow, type PlanTaskView } from '@/components/admin/plan-home'
 import type { Database } from '@/types/database'
 
@@ -64,7 +64,8 @@ export default async function AdminHomePage({ searchParams }: { searchParams: Pr
   // A week dropped from the doc keeps its row but loses its active Monday row.
   const activeKeys = new Set(tasks.map((t) => t.key))
   const weeks = allWeeks.filter((w) => activeKeys.has(`week-${w.week}-monday`))
-  const today = nyToday()
+  const now = new Date()
+  const today = nyToday(now)
   const currentWeek = pickCurrentWeek(weeks, today)
   const asked = Number((await searchParams).week)
   const index = Math.max(0, weeks.findIndex((w) => w.week === (weeks.some((x) => x.week === asked) ? asked : currentWeek)))
@@ -74,14 +75,37 @@ export default async function AdminHomePage({ searchParams }: { searchParams: Pr
 
   const lastSeen = lastSeenFor(tasks, seenAt)
   const newCount = tasks.filter((t) => isNewTask(t, lastSeen)).length
-  const view = (t: Task): PlanTaskView => ({ key: t.key, title: t.title, steps: t.steps, due: t.due, done: t.done, isNew: isNewTask(t, lastSeen) })
-  const weekTasks = tasks.filter((t) => t.week === week?.week)
-  const monday = weekTasks.find((t) => t.person === 'shared')
+  const view = (t: Task): PlanTaskView => {
+    const rolled = !t.done && effectiveWeek(t, weeks, now) !== t.week
+    return {
+      key: t.key,
+      title: t.title,
+      steps: t.steps,
+      due: t.due,
+      done: t.done,
+      isNew: isNewTask(t, lastSeen),
+      rolledFromWeek: rolled ? t.week : null,
+      isOverdue: rolled,
+    }
+  }
+  // A person's week = its own tasks plus earlier unchecked tasks rolled into it.
+  // The shared Monday check-in stays in its own week (never rolls).
+  const peopleTasks = tasks.filter((t) => t.person !== 'shared')
+  const weekTasks = week ? peopleTasks.filter((t) => effectiveWeek(t, weeks, now) === week.week) : []
+  const monday = week ? tasks.find((t) => t.person === 'shared' && t.week === week.week) : undefined
+  const rolledCounts = rolloverCountsByPerson(peopleTasks, weeks, now)
 
   return (
     <div className={`${interTight.className} space-y-4 rounded-3xl bg-[#FBF8F3] p-3 text-[#1B0A0F] sm:p-6`}>
       <NewBanner count={newCount} />
       <SyncBar lastSynced={lastSynced} error={sync?.error ?? null} docUrl={docUrl} stale={!error && isSyncStale(sync?.last_synced_at ?? null)} />
+
+      {(rolledCounts.alex || rolledCounts.anthony) ? (
+        <p className={`${card} flex flex-wrap items-center gap-2 px-4 py-2 text-sm`} role="status">
+          <span className={meta}>Rolled over</span>
+          {PEOPLE.filter((p) => rolledCounts[p.id]).map((p) => `${p.name} ${rolledCounts[p.id]}`).join(' · ')}
+        </p>
+      ) : null}
 
       {error && (
         <p role="alert" className={`${card} p-4 text-sm`}>
