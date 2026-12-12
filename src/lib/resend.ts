@@ -9,15 +9,18 @@ export async function sendEmail(input: {
   html: string
   text?: string
   replyTo?: string
+  from?: string
+  headers?: Record<string, string>
 }): Promise<boolean> {
   const resend = new Resend(process.env.RESEND_API_KEY!)
   const { error } = await resend.emails.send({
-    from: FROM,
+    from: input.from ?? FROM,
     to: input.to,
     subject: input.subject,
     html: input.html,
     text: input.text,
     replyTo: input.replyTo,
+    headers: input.headers,
   })
 
   if (error) {

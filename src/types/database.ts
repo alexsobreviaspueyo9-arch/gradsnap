@@ -64,6 +64,10 @@ export type LeadEstado = (typeof LEAD_ESTADOS)[number]
 export const LEAD_SOURCES = ['web_search', 'csv', 'manual'] as const
 export type LeadSource = (typeof LEAD_SOURCES)[number]
 
+// Who is joining the public launch waitlist (/waitlist).
+export const WAITLIST_ROLES = ['student', 'parent', 'photographer', 'other'] as const
+export type WaitlistRole = (typeof WAITLIST_ROLES)[number]
+
 // Outreach drafts (section 3 messages).
 export const MESSAGE_CHANNELS = ['email', 'instagram'] as const
 export type MessageChannel = (typeof MESSAGE_CHANNELS)[number]
@@ -844,6 +848,48 @@ export type Database = {
           access_token_encrypted?: string
           expires_at?: string | null
           paused?: boolean
+          created_at?: string
+        }
+        Relationships: []
+      }
+      waitlist_signups: {
+        Row: {
+          id: string
+          email: string
+          graduation_date: string | null
+          role: WaitlistRole
+          market: string | null
+          utm_source: string | null
+          utm_medium: string | null
+          utm_campaign: string | null
+          unsubscribe_token: string
+          unsubscribed_at: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          email: string
+          graduation_date?: string | null
+          role: WaitlistRole
+          market?: string | null
+          utm_source?: string | null
+          utm_medium?: string | null
+          utm_campaign?: string | null
+          unsubscribe_token?: string
+          unsubscribed_at?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          email?: string
+          graduation_date?: string | null
+          role?: WaitlistRole
+          market?: string | null
+          utm_source?: string | null
+          utm_medium?: string | null
+          utm_campaign?: string | null
+          unsubscribe_token?: string
+          unsubscribed_at?: string | null
           created_at?: string
         }
         Relationships: []
@@ -1650,6 +1696,22 @@ export type Database = {
         Args: { [_ in never]: never }
         Returns: undefined
       }
+      join_waitlist: {
+        Args: {
+          p_email: string
+          p_role: WaitlistRole
+          p_graduation_date?: string | null
+          p_market?: string | null
+          p_utm_source?: string | null
+          p_utm_medium?: string | null
+          p_utm_campaign?: string | null
+        }
+        Returns: string
+      }
+      unsubscribe_waitlist: {
+        Args: { p_token: string }
+        Returns: boolean
+      }
     }
     Enums: {
       user_role: 'photographer' | 'client'
@@ -1670,6 +1732,7 @@ export type AvailabilitySlot = Database['public']['Tables']['availability_slots'
 export type Booking = Database['public']['Tables']['bookings']['Row']
 export type BookingMessage = Database['public']['Tables']['booking_messages']['Row']
 export type Lead = Database['public']['Tables']['leads']['Row']
+export type WaitlistSignup = Database['public']['Tables']['waitlist_signups']['Row']
 export type PhotographerPackage = Database['public']['Tables']['photographer_packages']['Row']
 export type Review = Database['public']['Tables']['reviews']['Row']
 export type MessageTemplate = Database['public']['Tables']['message_templates']['Row']

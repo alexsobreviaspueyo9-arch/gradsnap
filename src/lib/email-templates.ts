@@ -327,3 +327,28 @@ export function reconfirmUnansweredAdminEmail(input: {
     ].join('\n'),
   }
 }
+
+// Welcome email for a new /waitlist signup. No prices, no "free": we only tell
+// them they're on the list. Every send carries an unsubscribe link.
+export function waitlistWelcomeEmail(input: {
+  unsubscribeUrl: string
+}): { subject: string; html: string; text: string } {
+  const unsub = escapeHtml(input.unsubscribeUrl)
+  return {
+    subject: "You're on the GradSnap waitlist",
+    html: wrapper(`
+      <p>Thanks for joining the GradSnap waitlist.</p>
+      <p>We're building a simpler way to book a graduation photographer. We'll email
+      you when it's ready to use where you are — nothing else.</p>
+      <p style="font-size: 13px; color: #675e53;">
+        You're getting this because you joined the GradSnap waitlist.
+        <a href="${unsub}">Unsubscribe</a> anytime.
+      </p>
+    `),
+    text: [
+      'Thanks for joining the GradSnap waitlist.',
+      "We're building a simpler way to book a graduation photographer. We'll email you when it's ready to use where you are — nothing else.",
+      `Unsubscribe anytime: ${input.unsubscribeUrl}`,
+    ].join('\n\n'),
+  }
+}

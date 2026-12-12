@@ -17,5 +17,4 @@ export const CONTACT_EMAIL = 'hola@gradsnap.app'
 export const FEES_PATH = '/tarifas'
 export const CANCELLATION_POLICY_PATH = '/politica-de-cancelacion'
 
-// TODO(owner): the waitlist isn't built yet; point this at it when it exists.
-export const WAITLIST_PATH = '/register?role=client'
+export const WAITLIST_PATH = '/waitlist'
