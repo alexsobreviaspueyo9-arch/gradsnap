@@ -9,9 +9,18 @@ import type { MarketStatus } from '@/types/database'
 
 // Read-only strategy for one market plus the human Approve gate. Approval status
 // comes from the DB (marketing_markets), not the file.
-export function StrategyView({ strategy, status }: { strategy: MarketStrategy; status: MarketStatus }) {
+export function StrategyView({
+  strategy,
+  status,
+  waitlistUrl,
+}: {
+  strategy: MarketStrategy
+  status: MarketStatus
+  waitlistUrl: string
+}) {
   const [isPending, startTransition] = useTransition()
   const [note, setNote] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
   const approved = status === 'approved'
 
   function handleApprove() {
@@ -20,6 +29,11 @@ export function StrategyView({ strategy, status }: { strategy: MarketStrategy; s
       const res = await approveMarketStrategy(strategy.id)
       setNote(res.ok ? 'Strategy approved.' : (res.error ?? 'Could not approve.'))
     })
+  }
+
+  function handleCopyLink() {
+    void navigator.clipboard.writeText(waitlistUrl)
+    setCopied(true)
   }
 
   return (
@@ -38,6 +52,18 @@ export function StrategyView({ strategy, status }: { strategy: MarketStrategy; s
         <StrategyList title="Channels" items={strategy.channels} />
         <StrategyList title="Promotions" items={strategy.promotions} />
         <StrategyList title="KPIs" items={strategy.kpis} />
+
+        <div className="border-t border-border pt-4">
+          <h3 className="text-sm font-bold tracking-[-0.03em]">Waitlist link</h3>
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <a href={waitlistUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-foreground underline underline-offset-4">
+              {waitlistUrl}
+            </a>
+            <Button type="button" variant="secondary" onClick={handleCopyLink} className="h-11 px-4">
+              {copied ? 'Copied' : 'Copy link'}
+            </Button>
+          </div>
+        </div>
 
         <footer className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
           <Button type="button" onClick={handleApprove} disabled={isPending || approved} className="h-11 px-5">

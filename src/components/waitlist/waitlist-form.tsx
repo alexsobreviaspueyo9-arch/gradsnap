@@ -4,6 +4,7 @@ import { useActionState } from 'react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { joinWaitlist, type WaitlistState } from '@/app/waitlist/actions'
+import type { MarketId } from '@/types/database'
 
 type Utm = { source?: string; medium?: string; campaign?: string }
 
@@ -23,7 +24,7 @@ const ROLES = [
   { value: 'other', label: 'Other' },
 ] as const
 
-export function WaitlistForm({ utm }: { utm: Utm }) {
+export function WaitlistForm({ utm, market }: { utm: Utm; market?: MarketId | null }) {
   const [state, action, pending] = useActionState(joinWaitlist, INITIAL)
 
   if (state.status === 'joined') {
@@ -61,7 +62,8 @@ export function WaitlistForm({ utm }: { utm: Utm }) {
         </select>
       </div>
 
-      {/* UTM from the URL, carried through to the signup. */}
+      {/* Market + UTM from the URL, carried through to the signup. */}
+      <input type="hidden" name="market" value={market ?? ''} />
       <input type="hidden" name="utm_source" value={utm.source ?? ''} />
       <input type="hidden" name="utm_medium" value={utm.medium ?? ''} />
       <input type="hidden" name="utm_campaign" value={utm.campaign ?? ''} />

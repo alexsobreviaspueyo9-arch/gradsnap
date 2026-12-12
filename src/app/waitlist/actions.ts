@@ -17,14 +17,14 @@ export async function joinWaitlist(_prev: WaitlistState, fd: FormData): Promise<
     // Bots get a fake success so they don't retry.
     return parsed.bot ? { status: 'joined' } : { status: 'error', error: parsed.error }
   }
-  const { email, role, graduationDate, utmSource, utmMedium, utmCampaign } = parsed.data
+  const { email, role, graduationDate, market, utmSource, utmMedium, utmCampaign } = parsed.data
 
   const supabase = await createClient()
   const { data: token, error } = await supabase.rpc('join_waitlist', {
     p_email: email,
     p_role: role,
     p_graduation_date: graduationDate,
-    p_market: null, // set by the multi-market refactor later
+    p_market: market,
     p_utm_source: utmSource,
     p_utm_medium: utmMedium,
     p_utm_campaign: utmCampaign,

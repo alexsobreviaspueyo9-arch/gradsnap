@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { WAITLIST_ROLES, type WaitlistRole } from '@/types/database'
+import { WAITLIST_ROLES, MARKET_IDS, type WaitlistRole, type MarketId } from '@/types/database'
 
 // Public waitlist form (/waitlist). Validated here because the action is
 // reachable by anyone; `website` is a honeypot real people never fill in.
@@ -16,6 +16,9 @@ const schema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'Please enter a valid graduation date.')
     .optional()
     .or(z.literal('')),
+  // Market comes from the per-market link (?market=M1); kept loose here and
+  // coerced below so an unknown value is dropped, never a reason to reject a signup.
+  market: z.string().max(10).optional(),
   utm_source: z.string().max(UTM_MAX).optional(),
   utm_medium: z.string().max(UTM_MAX).optional(),
   utm_campaign: z.string().max(UTM_MAX).optional(),
@@ -26,6 +29,7 @@ export type WaitlistInput = {
   email: string
   role: WaitlistRole
   graduationDate: string | null
+  market: MarketId | null
   utmSource: string | null
   utmMedium: string | null
   utmCampaign: string | null
@@ -40,7 +44,7 @@ const empty = (v: string | undefined): string | null => (v && v.trim() ? v.trim(
 
 export function parseWaitlist(fd: FormData): ParseResult {
   const raw = Object.fromEntries(
-    ['email', 'role', 'graduation_date', 'utm_source', 'utm_medium', 'utm_campaign', 'website'].map(
+    ['email', 'role', 'graduation_date', 'market', 'utm_source', 'utm_medium', 'utm_campaign', 'website'].map(
       (k) => [k, String(fd.get(k) ?? '')]
     )
   )
@@ -48,12 +52,14 @@ export function parseWaitlist(fd: FormData): ParseResult {
   const res = schema.safeParse(raw)
   if (!res.success) return { ok: false, bot: false, error: res.error.issues[0].message }
   const d = res.data
+  const market = (MARKET_IDS as readonly string[]).includes(d.market ?? '') ? (d.market as MarketId) : null
   return {
     ok: true,
     data: {
       email: d.email.trim().toLowerCase(),
       role: d.role,
       graduationDate: empty(d.graduation_date),
+      market,
       utmSource: empty(d.utm_source),
       utmMedium: empty(d.utm_medium),
       utmCampaign: empty(d.utm_campaign),

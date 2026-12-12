@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { WAITLIST_PATH } from '@/lib/site'
+import { isMarketId } from '@/lib/marketing/markets'
 import { EditorialHeader } from '@/components/landing/editorial/editorial-header'
 import { SiteFooter } from '@/components/brand/site-footer'
 import { WaitlistForm } from '@/components/waitlist/waitlist-form'
@@ -22,6 +23,8 @@ export default async function WaitlistPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
   const sp = await searchParams
+  const marketParam = first(sp.market)
+  const market = isMarketId(marketParam) ? marketParam : null
   const utm = {
     source: first(sp.utm_source),
     medium: first(sp.utm_medium),
@@ -46,7 +49,7 @@ export default async function WaitlistPage({
                 Join the waitlist and we&apos;ll let you know the moment GradSnap is ready to use where you are.
               </p>
             </div>
-            <WaitlistForm utm={utm} />
+            <WaitlistForm utm={utm} market={market} />
           </div>
         </section>
       </main>

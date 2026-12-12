@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { Metadata } from 'next'
 import { requireAdmin } from '@/lib/admin'
 import { createServiceClient } from '@/lib/supabase/service'
+import { SITE_URL } from '@/lib/site'
 import { cn } from '@/lib/utils'
 import { PageHeader } from '@/components/dashboard/page-header'
 import { MarketingBoard } from '@/components/admin/marketing-board'
@@ -107,7 +108,11 @@ export default async function AdminMarketingPage({
       </nav>
 
       {view === 'strategy' ? (
-        <StrategyView strategy={getStrategy(market)} status={marketStatus} />
+        <StrategyView
+          strategy={getStrategy(market)}
+          status={marketStatus}
+          waitlistUrl={`${SITE_URL}/waitlist?market=${market}`}
+        />
       ) : (
         <>
           <nav aria-label="Status filter" className="gs-scrollbar-none -mx-4 mb-6 overflow-x-auto px-4 sm:mx-0 sm:px-0">

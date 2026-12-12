@@ -14,6 +14,7 @@ describe('parseWaitlist', () => {
         email: '  Grad@Example.COM ',
         role: 'student',
         graduation_date: '2027-05-15',
+        market: 'M2',
         utm_source: 'instagram',
         utm_medium: 'social',
         utm_campaign: 'seniors',
@@ -25,11 +26,25 @@ describe('parseWaitlist', () => {
         email: 'grad@example.com',
         role: 'student',
         graduationDate: '2027-05-15',
+        market: 'M2',
         utmSource: 'instagram',
         utmMedium: 'social',
         utmCampaign: 'seniors',
       },
     })
+  })
+
+  it('drops an unknown market instead of rejecting the signup', () => {
+    const res = parseWaitlist(fd({ email: 'a@b.com', role: 'student', market: 'M99' }))
+    expect(res.ok).toBe(true)
+    if (res.ok) expect(res.data.market).toBeNull()
+  })
+
+  it('keeps a valid market and defaults a missing one to null', () => {
+    const withMarket = parseWaitlist(fd({ email: 'a@b.com', role: 'student', market: 'M5' }))
+    const without = parseWaitlist(fd({ email: 'a@b.com', role: 'student' }))
+    expect(withMarket.ok && withMarket.data.market).toBe('M5')
+    expect(without.ok && without.data.market).toBeNull()
   })
 
   it('treats a blank graduation date and missing utm as null', () => {
