@@ -137,18 +137,18 @@ describe('canApprove', () => {
 })
 
 describe('buildUtmUrl', () => {
-  it('builds social params for instagram', () => {
-    const url = buildUtmUrl('https://www.gradsnap.app/', 'instagram', 'seniors', 'abc')
+  it('builds social params for instagram with the market as campaign', () => {
+    const url = buildUtmUrl('https://www.gradsnap.app/', 'instagram', 'M1', 'abc')
     expect(url).toBe(
-      'https://www.gradsnap.app/?utm_source=instagram&utm_medium=social&utm_campaign=seniors&utm_content=abc'
+      'https://www.gradsnap.app/?utm_source=instagram&utm_medium=social&utm_campaign=M1&utm_content=abc'
     )
   })
 
   it('uses email medium for the email channel', () => {
-    const url = buildUtmUrl('https://www.gradsnap.app', 'email', 'parents', 'xyz')
+    const url = buildUtmUrl('https://www.gradsnap.app', 'email', 'M3', 'xyz')
     expect(url).toContain('utm_source=email')
     expect(url).toContain('utm_medium=email')
-    expect(url).toContain('utm_campaign=parents')
+    expect(url).toContain('utm_campaign=M3')
   })
 })
 
@@ -224,5 +224,18 @@ describe('generated schema', () => {
 
   it('rejects an empty calendar', () => {
     expect(generatedCalendarSchema.safeParse({ posts: [] }).success).toBe(false)
+  })
+
+  it('accepts an optional market and rejects an unknown one', () => {
+    const ok = generatedPostSchema.safeParse({ channel: 'instagram', format: 'reel', week: 1, caption: 'hi', market: 'M5' })
+    expect(ok.success).toBe(true)
+    if (ok.success) expect(ok.data.market).toBe('M5')
+    expect(generatedPostSchema.safeParse({ channel: 'instagram', format: 'reel', week: 1, caption: 'hi', market: 'M9' }).success).toBe(false)
+  })
+
+  it('carries market through parseCalendarJson', () => {
+    const r = parseCalendarJson(JSON.stringify([{ channel: 'instagram', format: 'post', week: 1, caption: 'hi', market: 'M2', asset_note: 'x' }]))
+    expect(r.ok).toBe(true)
+    if (r.ok) expect(r.posts[0].market).toBe('M2')
   })
 })

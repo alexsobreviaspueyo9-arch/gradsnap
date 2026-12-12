@@ -3,7 +3,7 @@
 
 import { z } from 'zod'
 import { FORBIDDEN_PATTERNS } from './facts'
-import type { MarketingAudience, MarketingChannel, MarketingFormat } from '@/types/database'
+import { MARKET_IDS, type MarketingChannel, type MarketingFormat } from '@/types/database'
 
 export const CHANNELS = ['instagram', 'tiktok', 'email'] as const
 export const FORMATS = ['reel', 'carousel', 'story', 'post', 'email'] as const
@@ -13,6 +13,9 @@ export const FORMATS = ['reel', 'carousel', 'story', 'post', 'email'] as const
 export const generatedPostSchema = z.object({
   channel: z.enum(CHANNELS),
   format: z.enum(FORMATS),
+  // The market this post belongs to. Optional in the input: the importer/seed
+  // supplies it (from the chosen market, or the legacy audience mapped to one).
+  market: z.enum(MARKET_IDS).optional(),
   week: z.number().int().min(1).max(12),
   scheduled_for: z
     .string()
@@ -182,10 +185,11 @@ export function canApprove(post: { flagged: string | null; asset_note: string | 
 }
 
 // site URL + campaign params. Social channels are utm_medium=social, email=email.
+// `campaign` is the market id (utm_campaign), so links attribute to the market.
 export function buildUtmUrl(
   siteUrl: string,
   channel: MarketingChannel,
-  audience: MarketingAudience,
+  campaign: string,
   postId: string
 ): string {
   const base = siteUrl.replace(/\/+$/, '')
@@ -193,7 +197,7 @@ export function buildUtmUrl(
   const params = new URLSearchParams({
     utm_source: channel,
     utm_medium: medium,
-    utm_campaign: audience,
+    utm_campaign: campaign,
     utm_content: postId,
   })
   return `${base}/?${params.toString()}`

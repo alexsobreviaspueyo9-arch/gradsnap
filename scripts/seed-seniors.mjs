@@ -91,6 +91,8 @@ async function main() {
     const formulaId = await ensureFormula(supabase, byName, p.formula ?? null)
     const content = {
       audience,
+      // Seniors seed is market M1; a post may override with its own `market`.
+      market: p.market ?? 'M1',
       channel: p.channel,
       format: p.format,
       formula_id: formulaId,

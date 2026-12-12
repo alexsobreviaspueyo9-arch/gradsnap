@@ -20,6 +20,7 @@ import {
   type GeneratedPost,
 } from '@/lib/marketing/posts'
 import { MARKETING_AUDIENCES, type MarketingAudience } from '@/types/database'
+import { marketIdForAudience } from '@/lib/marketing/markets'
 import type { MarketingFormula } from '@/lib/marketing/types'
 
 type Result = { ok: boolean; error?: string; created?: number; flagged?: number }
@@ -34,9 +35,12 @@ function nyToday(): string {
 // mint it here (one insert, no follow-up update). status always starts 'draft'.
 function toRow(post: GeneratedPost, audience: MarketingAudience, formulaId: string | null, flagged: string | null) {
   const id = randomUUID()
+  // Market is primary; derive it from the audience unless the post names one.
+  const market = post.market ?? marketIdForAudience(audience)
   return {
     id,
     audience,
+    market,
     channel: post.channel,
     format: post.format,
     formula_id: formulaId,
@@ -52,7 +56,7 @@ function toRow(post: GeneratedPost, audience: MarketingAudience, formulaId: stri
     ai_generated: post.ai_generated ?? false,
     slides: post.slides ?? null,
     consent_confirmed: false,
-    utm_url: buildUtmUrl(SITE_URL, post.channel, audience, id),
+    utm_url: buildUtmUrl(SITE_URL, post.channel, market, id),
     status: 'draft' as const,
     flagged,
   }

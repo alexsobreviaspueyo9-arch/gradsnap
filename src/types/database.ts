@@ -26,6 +26,12 @@ export type MarketingStatus = 'draft' | 'approved' | 'rejected' | 'posted'
 export type MarketingSlide = { headline: string; sub: string }
 export const MARKETING_AUDIENCES: readonly MarketingAudience[] = ['seniors', 'sororities', 'parents', 'orgs']
 
+// Markets (the primary marketing taxonomy; see lib/marketing/markets.ts for
+// labels and the market <-> legacy-audience mapping).
+export type MarketId = 'M1' | 'M2' | 'M3' | 'M4' | 'M5' | 'M6' | 'M7'
+export const MARKET_IDS: readonly MarketId[] = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7']
+export type MarketStatus = 'draft' | 'approved'
+
 export type ReviewRemovalReason = 'personal_data' | 'abuse'
 export type WeeklyAvailability = Partial<Record<Weekday, { start: string; end: string }>>
 
@@ -691,6 +697,7 @@ export type Database = {
         Row: {
           id: string
           audience: MarketingAudience
+          market: MarketId
           channel: MarketingChannel
           format: MarketingFormat
           formula_id: string | null
@@ -716,6 +723,7 @@ export type Database = {
         Insert: {
           id?: string
           audience: MarketingAudience
+          market?: MarketId
           channel: MarketingChannel
           format: MarketingFormat
           formula_id?: string | null
@@ -741,6 +749,7 @@ export type Database = {
         Update: {
           id?: string
           audience?: MarketingAudience
+          market?: MarketId
           channel?: MarketingChannel
           format?: MarketingFormat
           formula_id?: string | null
@@ -762,6 +771,27 @@ export type Database = {
           slides?: MarketingSlide[] | null
           published_at?: string | null
           created_at?: string
+        }
+        Relationships: []
+      }
+      marketing_markets: {
+        Row: {
+          id: MarketId
+          status: MarketStatus
+          approved_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          id: MarketId
+          status?: MarketStatus
+          approved_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          id?: MarketId
+          status?: MarketStatus
+          approved_at?: string | null
+          updated_at?: string
         }
         Relationships: []
       }
