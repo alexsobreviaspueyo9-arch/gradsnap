@@ -1,0 +1,17 @@
+{
+  "id": "M5",
+  "label": "Master's & PhD grads",
+  "positioning": "Campus-landmark graduation sessions for master's and PhD graduates who want to mark a milestone that took years, often with regalia and lab or department spots.",
+  "messages": [
+    "Your degree took years; mark it with photos that match.",
+    "Regalia, hooding, the places your work happened.",
+    "Book a session at the spots that meant the most."
+  ],
+  "channels": ["instagram", "email"],
+  "promotions": [
+    "Regalia and hooding photo guide",
+    "Department and lab spot ideas"
+  ],
+  "kpis": ["waitlist signups", "profile visits", "post reach"],
+  "status": "draft"
+}

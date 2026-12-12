@@ -1,0 +1,17 @@
+{
+  "id": "M7",
+  "label": "Photographers",
+  "positioning": "A steady stream of graduation bookings for local photographers, with scheduling, payments and student contact handled so they can shoot.",
+  "messages": [
+    "Fill your grad season with bookings you don't have to chase.",
+    "You set your price and your spots; we handle the rest.",
+    "Claim your profile and start taking graduation sessions."
+  ],
+  "channels": ["instagram", "email"],
+  "promotions": [
+    "Photographer onboarding guide",
+    "Claim-your-profile campaign"
+  ],
+  "kpis": ["photographer signups", "profiles claimed", "profile visits"],
+  "status": "draft"
+}

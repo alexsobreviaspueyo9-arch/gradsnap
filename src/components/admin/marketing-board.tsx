@@ -21,7 +21,8 @@ import {
   uploadMarketingAsset,
 } from '@/app/admin/marketing/actions'
 import type { ImportResult } from '@/app/admin/marketing/actions'
-import type { MarketingAudience, MarketingSlide } from '@/types/database'
+import { audienceForMarket } from '@/lib/marketing/markets'
+import type { MarketId, MarketingSlide } from '@/types/database'
 import type { MarketingPost } from '@/lib/marketing/types'
 
 const STATUS_TONE: Record<string, string> = {
@@ -32,11 +33,11 @@ const STATUS_TONE: Record<string, string> = {
 }
 
 export function MarketingBoard({
-  audience,
+  market,
   posts,
   modelEnabled,
 }: {
-  audience: MarketingAudience
+  market: MarketId
   posts: MarketingPost[]
   modelEnabled: boolean
 }) {
@@ -45,9 +46,13 @@ export function MarketingBoard({
   const [importJson, setImportJson] = useState('')
   const [importResult, setImportResult] = useState<ImportResult | null>(null)
   const draftCount = posts.filter((p) => p.status === 'draft').length
+  // The in-app generator/import run against the legacy audience; markets without
+  // one (M5-M7) are planned with the Claude Code command instead.
+  const audience = audienceForMarket(market)
 
   function handleGenerate() {
-    if (draftCount > 0 && !window.confirm(`There are ${draftCount} drafts for this audience. Generate 8 more weeks?`)) {
+    if (!audience) return
+    if (draftCount > 0 && !window.confirm(`There are ${draftCount} drafts for this market. Generate 8 more weeks?`)) {
       return
     }
     setMessage(null)
@@ -62,6 +67,7 @@ export function MarketingBoard({
   }
 
   function handleImport() {
+    if (!audience) return
     setImportResult(null)
     startTransition(async () => {
       setImportResult(await importCalendar(audience, importJson))
@@ -73,10 +79,13 @@ export function MarketingBoard({
   return (
     <section className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" onClick={handleGenerate} disabled={isPending || !modelEnabled} className="h-11 px-5">
+        <Button type="button" onClick={handleGenerate} disabled={isPending || !modelEnabled || !audience} className="h-11 px-5">
           {isPending ? 'Generating…' : 'Generate 8 weeks'}
         </Button>
-        {!modelEnabled && (
+        {!audience && (
+          <p className="text-sm text-muted-foreground">Plan this market with the Claude Code command, then Import the posts.</p>
+        )}
+        {audience && !modelEnabled && (
           <p className="text-sm text-muted-foreground">Set ANTHROPIC_API_KEY to enable generation.</p>
         )}
         {message && <p className="text-sm text-muted-foreground">{message}</p>}
@@ -99,7 +108,7 @@ export function MarketingBoard({
           <Button
             type="button"
             onClick={handleImport}
-            disabled={isPending || !importJson.trim()}
+            disabled={isPending || !importJson.trim() || !audience}
             className="h-11 px-5"
           >
             {isPending ? 'Importing…' : 'Import as drafts'}

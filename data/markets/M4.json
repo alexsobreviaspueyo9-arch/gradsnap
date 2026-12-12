@@ -1,0 +1,17 @@
+{
+  "id": "M4",
+  "label": "Student orgs & clubs",
+  "positioning": "A uniform group graduation photo for student organizations and clubs at an emblematic campus spot, organized through one contact.",
+  "messages": [
+    "Mark your org's year with one group session.",
+    "One spot, one time, one organizer to coordinate.",
+    "Email us to set it up for your group."
+  ],
+  "channels": ["email", "instagram"],
+  "promotions": [
+    "Org group-session offer",
+    "Outreach note for a human to send to an org contact"
+  ],
+  "kpis": ["org inquiries", "waitlist signups", "email replies"],
+  "status": "draft"
+}

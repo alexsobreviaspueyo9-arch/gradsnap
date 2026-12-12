@@ -1,0 +1,17 @@
+{
+  "id": "M6",
+  "label": "International students & families",
+  "positioning": "Campus graduation photos for international students whose families often can't travel, so the photos carry the day home.",
+  "messages": [
+    "Photos your family can keep, wherever they are.",
+    "A clear process in plain English, one all-in price.",
+    "Book the campus spots that defined your years here."
+  ],
+  "channels": ["instagram", "email"],
+  "promotions": [
+    "Guide to sharing photos with family abroad",
+    "Campus photo-spot guide"
+  ],
+  "kpis": ["waitlist signups", "profile visits", "post reach"],
+  "status": "draft"
+}

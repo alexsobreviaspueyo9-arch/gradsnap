@@ -1,0 +1,17 @@
+{
+  "id": "M3",
+  "label": "Parents",
+  "positioning": "Reassurance for parents of graduating students: an easy, reliable way to make sure their grad gets great campus photos without the chasing.",
+  "messages": [
+    "Give your grad the photos they'll keep for life.",
+    "A clear process and one all-in price, set by the photographer.",
+    "A reminder when it's time to book, so nothing slips."
+  ],
+  "channels": ["email", "instagram"],
+  "promotions": [
+    "Parents page",
+    "An April reminder note for a human to send"
+  ],
+  "kpis": ["parent page visits", "waitlist signups", "email opens"],
+  "status": "draft"
+}

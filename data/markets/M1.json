@@ -1,0 +1,18 @@
+{
+  "id": "M1",
+  "label": "Undergrad seniors",
+  "positioning": "The easy way for graduating Virginia Tech seniors to book a campus-landmark graduation session with a local photographer, at one all-in price.",
+  "messages": [
+    "Book your grad photos at the spots that meant something to you.",
+    "One all-in price, set by the photographer; no back-and-forth.",
+    "Join the waitlist now; booking opens February 22, 2027."
+  ],
+  "channels": ["instagram", "tiktok"],
+  "promotions": [
+    "Street-interview reels about favorite campus photo spots",
+    "Countdown to commencement",
+    "Campus photo-spot guide carousel"
+  ],
+  "kpis": ["waitlist signups", "reel reach", "profile visits"],
+  "status": "draft"
+}

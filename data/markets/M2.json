@@ -1,0 +1,17 @@
+{
+  "id": "M2",
+  "label": "Greek life",
+  "positioning": "A simple way for fraternity and sorority chapters to organize a group graduation session at one campus spot, with a single chapter contact.",
+  "messages": [
+    "One session, your whole graduating class of the chapter.",
+    "A chapter code and a one-page summary to share internally.",
+    "Pick a spot and a time; the photographer handles the rest."
+  ],
+  "channels": ["instagram", "email"],
+  "promotions": [
+    "Chapter group-session offer",
+    "One-page shareable for the chapter contact"
+  ],
+  "kpis": ["chapter inquiries", "waitlist signups", "email replies"],
+  "status": "draft"
+}

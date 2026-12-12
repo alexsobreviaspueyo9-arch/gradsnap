@@ -19,8 +19,8 @@ import {
   canApprove,
   type GeneratedPost,
 } from '@/lib/marketing/posts'
-import { MARKETING_AUDIENCES, type MarketingAudience } from '@/types/database'
-import { marketIdForAudience } from '@/lib/marketing/markets'
+import { MARKETING_AUDIENCES, type MarketId, type MarketingAudience } from '@/types/database'
+import { marketIdForAudience, isMarketId } from '@/lib/marketing/markets'
 import type { MarketingFormula } from '@/lib/marketing/types'
 
 type Result = { ok: boolean; error?: string; created?: number; flagged?: number }
@@ -344,6 +344,22 @@ export async function uploadMarketingAsset(postId: string, formData: FormData): 
     .storage.from('marketing-assets')
     .upload(postId, file, { upsert: true, contentType: file.type })
   if (error) return { ok: false, error: `Upload failed: ${error.message}` }
+  revalidatePath('/admin/marketing')
+  return { ok: true }
+}
+
+// ---- Market strategy actions ----------------------------------------------
+
+// Approve a market's strategy (the human gate). Flips marketing_markets.status to
+// 'approved' and stamps approved_at. The strategy copy itself lives in the file.
+export async function approveMarketStrategy(market: MarketId): Promise<{ ok: boolean; error?: string }> {
+  await requireAdmin()
+  if (!isMarketId(market)) return { ok: false, error: 'Unknown market.' }
+  const { error } = await createServiceClient()
+    .from('marketing_markets')
+    .update({ status: 'approved', approved_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+    .eq('id', market)
+  if (error) return { ok: false, error: 'Could not approve the strategy.' }
   revalidatePath('/admin/marketing')
   return { ok: true }
 }

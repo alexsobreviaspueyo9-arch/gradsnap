@@ -7,141 +7,151 @@ import { PageHeader } from '@/components/dashboard/page-header'
 import { MarketingBoard } from '@/components/admin/marketing-board'
 import { MarketingFormulas } from '@/components/admin/marketing-formulas'
 import { DmAutomations } from '@/components/admin/dm-automations'
+import { StrategyView } from '@/components/admin/strategy-view'
 import { isKillSwitchEnv } from '@/lib/marketing/dm'
-import { AUDIENCE_BRIEFS } from '@/lib/marketing/audiences'
 import { isModelEnabled } from '@/lib/marketing/model'
-import { MARKETING_AUDIENCES, type MarketingAudience, type MarketingStatus } from '@/types/database'
+import { MARKET_LIST, isMarketId } from '@/lib/marketing/markets'
+import { getStrategy } from '@/lib/marketing/strategy'
+import type { MarketId, MarketStatus, MarketingStatus } from '@/types/database'
 import type { MarketingPost, MarketingFormula } from '@/lib/marketing/types'
 
 export const metadata: Metadata = { title: 'Marketing · GradSnap admin' }
 
 const STATUSES: MarketingStatus[] = ['draft', 'approved', 'rejected', 'posted']
+type View = 'calendar' | 'strategy'
 
 export default async function AdminMarketingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ audience?: string; status?: string; week?: string }>
+  searchParams: Promise<{ market?: string; status?: string; week?: string; view?: string }>
 }) {
   await requireAdmin()
 
-  const { audience: audienceParam, status: statusParam, week: weekParam } = await searchParams
-  const audience = (MARKETING_AUDIENCES.find((a) => a === audienceParam) ?? 'seniors') as MarketingAudience
+  const { market: marketParam, status: statusParam, week: weekParam, view: viewParam } = await searchParams
+  const market: MarketId = isMarketId(marketParam) ? marketParam : 'M1'
   const status = STATUSES.find((s) => s === statusParam) ?? null
+  const view: View = viewParam === 'strategy' ? 'strategy' : 'calendar'
   const weekNum = Number(weekParam)
   const week = Number.isInteger(weekNum) && weekNum >= 1 ? weekNum : null
 
   const service = createServiceClient()
-  let query = service.from('marketing_posts').select('*').eq('audience', audience)
+  let query = service.from('marketing_posts').select('*').eq('market', market)
   if (status) query = query.eq('status', status)
   if (week) query = query.eq('week', week)
   const { data: posts, error } = await query.order('week').order('created_at')
   const { data: formulas } = await service.from('marketing_formulas').select('*').order('created_at')
-  const { data: weekRows } = await service.from('marketing_posts').select('week').eq('audience', audience)
+  const { data: weekRows } = await service.from('marketing_posts').select('week').eq('market', market)
   const weeks = [...new Set((weekRows ?? []).map((r) => r.week))].sort((a, b) => a - b)
+  const { data: marketRow } = await service.from('marketing_markets').select('status').eq('id', market).maybeSingle()
+  const marketStatus = (marketRow?.status ?? 'draft') as MarketStatus
 
-  // Comment-to-DM automation (shown regardless of audience; it is account-wide).
+  // Comment-to-DM automation (shown regardless of market; it is account-wide).
   const { data: dmCampaigns } = await service.from('dm_campaigns').select('*').order('created_at')
   const { data: dmLog } = await service.from('dm_log').select('*').order('created_at', { ascending: false }).limit(50)
   const { data: igAccount } = await service.from('ig_account').select('username, paused').maybeSingle()
 
-  const audienceTabs = MARKETING_AUDIENCES.map((a) => ({ value: a, label: AUDIENCE_BRIEFS[a].label }))
   const statusTabs = [{ value: null, label: 'All' }, ...STATUSES.map((s) => ({ value: s, label: s }))]
-  const hrefFor = (next: { audience?: MarketingAudience; status?: MarketingStatus | null; week?: number | null }) => {
-    const a = next.audience ?? audience
+  const hrefFor = (next: {
+    market?: MarketId
+    status?: MarketingStatus | null
+    week?: number | null
+    view?: View
+  }) => {
+    const m = next.market ?? market
     const s = next.status !== undefined ? next.status : status
     const w = next.week !== undefined ? next.week : week
-    const params = new URLSearchParams({ audience: a })
+    const v = next.view ?? view
+    const params = new URLSearchParams({ market: m })
+    if (v === 'strategy') params.set('view', 'strategy')
     if (s) params.set('status', s)
     if (w) params.set('week', String(w))
     return `/admin/marketing?${params.toString()}`
   }
 
+  const tabClass = (isActive: boolean) =>
+    cn(
+      'flex h-11 shrink-0 items-center rounded-[10px] px-4 text-sm font-medium whitespace-nowrap transition-colors',
+      isActive ? 'bg-card text-foreground ring-1 ring-border' : 'text-muted-foreground hover:text-foreground'
+    )
+
   return (
     <>
-      <PageHeader title="Marketing" description="Draft a content calendar per audience. Nothing is ever published or sent." />
+      <PageHeader title="Marketing" description="Draft a content calendar per market. Nothing is ever published or sent." />
 
-      <nav aria-label="Audience" className="gs-scrollbar-none -mx-4 mb-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+      <nav aria-label="Market" className="gs-scrollbar-none -mx-4 mb-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         <ul className="inline-flex gap-1 rounded-xl bg-muted p-1">
-          {audienceTabs.map((tab) => {
-            const isActive = tab.value === audience
-            return (
-              <li key={tab.value}>
-                <Link
-                  href={hrefFor({ audience: tab.value, week: null })}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={cn(
-                    'flex h-11 shrink-0 items-center rounded-[10px] px-4 text-sm font-medium whitespace-nowrap transition-colors',
-                    isActive ? 'bg-card text-foreground ring-1 ring-border' : 'text-muted-foreground hover:text-foreground'
-                  )}
-                >
-                  {tab.label}
-                </Link>
-              </li>
-            )
-          })}
+          {MARKET_LIST.map((m) => (
+            <li key={m.id}>
+              <Link
+                href={hrefFor({ market: m.id, week: null })}
+                aria-current={m.id === market ? 'page' : undefined}
+                className={tabClass(m.id === market)}
+              >
+                {m.label}
+              </Link>
+            </li>
+          ))}
         </ul>
       </nav>
 
-      <nav aria-label="Status filter" className="gs-scrollbar-none -mx-4 mb-6 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+      <nav aria-label="View" className="gs-scrollbar-none -mx-4 mb-6 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         <ul className="inline-flex gap-1 rounded-xl bg-muted p-1">
-          {statusTabs.map((tab) => {
-            const isActive = tab.value === status
-            return (
-              <li key={tab.label}>
-                <Link
-                  href={hrefFor({ status: tab.value })}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={cn(
-                    'flex h-11 shrink-0 items-center rounded-[10px] px-4 text-sm font-medium whitespace-nowrap transition-colors',
-                    isActive ? 'bg-card text-foreground ring-1 ring-border' : 'text-muted-foreground hover:text-foreground'
-                  )}
-                >
-                  {tab.label}
-                </Link>
-              </li>
-            )
-          })}
+          {(['calendar', 'strategy'] as View[]).map((v) => (
+            <li key={v}>
+              <Link href={hrefFor({ view: v })} aria-current={v === view ? 'page' : undefined} className={tabClass(v === view)}>
+                {v === 'calendar' ? 'Calendar' : 'Strategy'}
+              </Link>
+            </li>
+          ))}
         </ul>
       </nav>
 
-      {weeks.length > 0 && (
-        <nav aria-label="Week filter" className="gs-scrollbar-none -mx-4 mb-6 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-          <ul className="inline-flex gap-1 rounded-xl bg-muted p-1">
-            {[{ value: null, label: 'All weeks' }, ...weeks.map((w) => ({ value: w, label: `Week ${w}` }))].map((tab) => {
-              const isActive = tab.value === week
-              return (
+      {view === 'strategy' ? (
+        <StrategyView strategy={getStrategy(market)} status={marketStatus} />
+      ) : (
+        <>
+          <nav aria-label="Status filter" className="gs-scrollbar-none -mx-4 mb-6 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+            <ul className="inline-flex gap-1 rounded-xl bg-muted p-1">
+              {statusTabs.map((tab) => (
                 <li key={tab.label}>
-                  <Link
-                    href={hrefFor({ week: tab.value })}
-                    aria-current={isActive ? 'page' : undefined}
-                    className={cn(
-                      'flex h-11 shrink-0 items-center rounded-[10px] px-4 text-sm font-medium whitespace-nowrap transition-colors',
-                      isActive ? 'bg-card text-foreground ring-1 ring-border' : 'text-muted-foreground hover:text-foreground'
-                    )}
-                  >
+                  <Link href={hrefFor({ status: tab.value })} aria-current={tab.value === status ? 'page' : undefined} className={tabClass(tab.value === status)}>
                     {tab.label}
                   </Link>
                 </li>
-              )
-            })}
-          </ul>
-        </nav>
-      )}
+              ))}
+            </ul>
+          </nav>
 
-      {error && (
-        <p className="mb-6 rounded-[var(--radius-card)] border border-border bg-card p-4 text-sm text-destructive">
-          Couldn&apos;t load marketing posts. Check that the migration has been run.
-        </p>
-      )}
+          {weeks.length > 0 && (
+            <nav aria-label="Week filter" className="gs-scrollbar-none -mx-4 mb-6 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+              <ul className="inline-flex gap-1 rounded-xl bg-muted p-1">
+                {[{ value: null, label: 'All weeks' }, ...weeks.map((w) => ({ value: w, label: `Week ${w}` }))].map((tab) => (
+                  <li key={tab.label}>
+                    <Link href={hrefFor({ week: tab.value })} aria-current={tab.value === week ? 'page' : undefined} className={tabClass(tab.value === week)}>
+                      {tab.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
 
-      <MarketingBoard audience={audience} posts={(posts as MarketingPost[]) ?? []} modelEnabled={isModelEnabled()} />
-      <MarketingFormulas formulas={(formulas as MarketingFormula[]) ?? []} />
-      <DmAutomations
-        campaigns={dmCampaigns ?? []}
-        log={dmLog ?? []}
-        account={igAccount ?? null}
-        killSwitchEnv={isKillSwitchEnv()}
-      />
+          {error && (
+            <p className="mb-6 rounded-[var(--radius-card)] border border-border bg-card p-4 text-sm text-destructive">
+              Couldn&apos;t load marketing posts. Check that the migration has been run.
+            </p>
+          )}
+
+          <MarketingBoard market={market} posts={(posts as MarketingPost[]) ?? []} modelEnabled={isModelEnabled()} />
+          <MarketingFormulas formulas={(formulas as MarketingFormula[]) ?? []} />
+          <DmAutomations
+            campaigns={dmCampaigns ?? []}
+            log={dmLog ?? []}
+            account={igAccount ?? null}
+            killSwitchEnv={isKillSwitchEnv()}
+          />
+        </>
+      )}
     </>
   )
 }
