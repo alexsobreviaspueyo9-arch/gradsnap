@@ -66,6 +66,12 @@ src/app/photographers/      PUBLIC guest browsing: list + [id] (indexable), data
 src/lib/public-photographers.ts  loadPublicListing / loadPublicPhotographer / loadViewerRole
 src/app/dashboard/client/bookings/  client bookings: timeline, .ics (`[id]/calendar` route), review form
 src/app/admin/reviews/      review moderation (remove for personal data/abuse; logged)
+src/app/admin/marketing/    content planner per market (M1-M7): Calendar | Strategy views;
+                            actions.ts generate/import/approve; NOTHING ever publishes or sends
+src/lib/marketing/          markets.ts (M1-M7 registry + audience map), strategy.ts (reads
+                            data/markets/<id>.json), posts.ts (validatePost guardrails), audiences, model, dm
+data/markets/<id>.json      one strategy per market (positioning/messages/channels/promotions/kpis;
+                            status always "draft" in-file — approval is the admin Strategy tab)
 src/app/api/cron/reminders/ daily Vercel Cron (vercel.json, CRON_SECRET): 48h + day-of reminder emails
 src/lib/ics.ts booking-timeline.ts photographer-cards.ts booking-steps.ts client-bookings.ts
 src/components/client/      BookingWidget (3 steps), CalendarSearch (date-first cards), favorite/share
@@ -373,6 +379,22 @@ disabled). In-app links use `useDashboardBase()` (client components) or a
 `basePath` prop defaulting to the real dashboard (server components). Without
 the provider, real users get the exact old behaviour. Admin accounts are created
 by hand in Supabase Auth (never via `/register`, whose trigger would create a profile).
+
+**Marketing (`/admin/marketing`, 2026-12-12).** Content planner segmented by
+**market** (M1-M7: M1 undergrad seniors, M2 Greek life, M3 parents, M4 student
+orgs, M5 master's/PhD, M6 international, M7 photographers). Market is the primary
+taxonomy; the legacy `audience` enum is kept mapped underneath (M1-M4 only; M5-M7
+have none). Per-market nav + a Calendar | Strategy view toggle. Calendar: posts
+(stored with a `market` column) with Generate/Import for M1-M4 and Import-only for
+M5-M7, every post screened by `validatePost` (no "free"/prices/invented proof/VT
+logos, hashtag cap, AI/paid labels) and staying a draft until a human Approves.
+Strategy tab: reads `data/markets/<id>.json`, shows a per-market `/waitlist?market=<id>`
+link, and Approve flips `marketing_markets.status` (approval lives in the DB, never
+in the file). NOTHING here publishes, sends or DMs — humans publish everything; the
+only automation is the WAITLIST comment → private reply. Planned monthly/weekly via
+the `.claude/commands/marketing-strategy.md` + `marketing-week.md` commands (and the
+user-global `gradsnap-marketing` skill). Migration `20261212_markets.sql` (market
+column + `marketing_markets` table).
 
 ## Payments
 
