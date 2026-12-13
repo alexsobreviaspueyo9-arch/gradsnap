@@ -889,3 +889,46 @@ Shipped in four phases on `master` (commits `10cd131`, `18a4942`, `af5e198`,
 - **Checks each phase:** `tsc --noEmit`, eslint on edited files, full Vitest suite
   (438 passing after C). New tests: `src/lib/marketing/strategy.test.ts` (all 7
   files parse) and market cases in `src/lib/waitlist.test.ts`.
+
+
+## Payments / cancellation policy reconciliation (2026-12-13)
+
+Reconciled the docs, code, tests and copy to the agreed source of truth,
+`docs/policy/deposit-cancellation-policy-v1.md` (draft v1, 2026-11-17). All
+dormant behind `PAYMENTS_ENABLED`. Commits `efcde2e` (numbers), `3459078`
+(dormant Stripe flagging).
+
+- **Single source of numbers — `src/lib/policy.ts`** (`efcde2e`). Every
+  money / deposit / cancellation number now lives in one file, grouped by policy
+  section; `fees.ts` and `cancellation-policy.ts` import and re-export it, so no
+  importer changed. The 15% that was defined twice (`COMMISSION_ON_KEEP` vs
+  `COMMISSION_RATE.gradsnap`) is now one number. `policy.test.ts` pins each value
+  to the policy so drift fails CI.
+- **What the policy actually says** (and the code already matched): 6% client fee
+  (min $6), 15%/0% commission; **50% deposit + full fee at booking**, remaining
+  **50% charged 72h before**, payout **48h after the session ends**; client refund
+  tiers 100% ≥14d / 75% 7–13d / 50% 72h–6d / 0% under 72h, fee refunded only in the
+  24h grace or on a photographer cancel; photographer penalties $25 / $50 / $100 +
+  listing pause, 3 late cancels in a season → suspension.
+- **`docs/payments.md` rewritten** to that model (it had drifted to a simplified
+  "full capture at booking / flat full-refund-at-48h" story). Recomputed the $200
+  example: $112 at booking (50% + fee), $100 charged 72h before, $170 payout. The
+  backwards "reconcile with current code" section is gone.
+- **`suggested-policy.ts`** (the photographer's own editable default) was *stricter*
+  than the platform at the 7–13-day band; realigned to the platform tiers so a
+  default is never stricter than policy (§1).
+- **Deferred, by decision:** delivery deadlines (10d / 7d graduation, 10%/week up
+  to 50%) and the §7 $25 client credit / $50 rebook cap are recorded in
+  `policy.ts` as **reference-only constants**, not enforced.
+- **Left open (policy §10), not decided:** legal account holder for payments;
+  whether Stripe returns processing fees on refunds (code assumes *not*, flooring
+  the photographer penalty at the unrecovered fee); whether stored credit exists at
+  all (this gates the $25 credit).
+- **Dormant Stripe flow flagged, not fixed** (`3459078`). The Stripe code still
+  carries the old flow — full capture at booking (`stripe-checkout.ts`, plus a
+  duplicate of the deposit path), balance charged *after* the session
+  (`dashboard/photographer/bookings/actions.ts`) instead of 72h before off a saved
+  card, and payout released on delivery approval (`payouts.ts` via
+  `api/cron/auto-approve`) instead of 48h after the session ends. Each is marked
+  `TODO(payments, policy v1)` and listed under "Dormant Stripe flow status" in
+  `docs/payments.md`; aligning it is deferred with the rest of the payment build.
