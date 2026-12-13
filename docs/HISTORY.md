@@ -830,3 +830,62 @@ events inside day cells, not just a highlighted date.
     (dormant), emails.
   - /accessibility contact email is a TODO; photographer captions/alt text
     depend on what photographers write.
+
+
+## Multi-market marketing refactor (2026-12-12)
+
+Shipped in four phases on `master` (commits `10cd131`, `18a4942`, `af5e198`,
+`b65f2d6`). Markets replace audiences as the primary marketing segmentation.
+
+- **Markets (M1-M7).** M1 undergrad seniors, M2 Greek life, M3 parents, M4
+  student orgs & clubs, M5 master's & PhD grads, M6 international students &
+  families, M7 photographers. M1-M4 map 1:1 to the legacy `audience` enum
+  (seniors/sororities/parents/orgs); M5-M7 have no legacy audience. The mapping
+  and the registry live in `src/lib/marketing/markets.ts` (pure data + helpers
+  `marketIdForAudience`, `audienceForMarket`, `isMarketId`).
+- **Why market-primary, audience kept underneath.** Audience was too coarse
+  (only four buckets, all student-side) to plan the parents / grad-school /
+  international / photographer lines separately. Keeping `audience` non-null and
+  mapped underneath meant the in-app generator, formulas and existing seniors
+  posts kept working with no data rewrite (existing posts default to M1).
+
+- **Phase A — data model (`10cd131`).** Migration `20261212_markets.sql`
+  (run by the user): adds `marketing_posts.market` (backfill M1 → not null
+  default 'M1' → check M1-M7 → index `(market, week)`), and a new
+  `marketing_markets` table (id PK M1-M7, `status` draft|approved, `approved_at`,
+  `updated_at`, seeded M1-M7, RLS on + revoked from anon/authenticated). Types in
+  `src/types/database.ts` (`MarketId`, `MARKET_IDS`, `MarketStatus`,
+  `marketing_markets`). Seed (`scripts/seed-seniors.mjs`) writes `market` on each
+  post.
+- **Phase B — admin Marketing (`18a4942`).** The Marketing admin nav is now
+  per-market; posts are queried by `market`. Added a Calendar | Strategy view
+  toggle. The Strategy tab reads `data/markets/<id>.json` and shows positioning,
+  messages, channels, promotions, KPIs + an Approve button. `approveMarketStrategy`
+  flips `marketing_markets.status` → 'approved' (the human gate; approval lives in
+  the DB, never in the file). `MarketingBoard` takes `market`; Generate/Import are
+  disabled for M5-M7 (no mapped audience — Import-only once the Claude Code command
+  has drafted them). Strategy loader `src/lib/marketing/strategy.ts` (zod schema
+  parsed at module load).
+- **Phase C — waitlist (`af5e198`).** `/waitlist` reads `?market=M1` from the URL
+  (validated, unknown values dropped so a bad link never blocks a signup), saved
+  via `join_waitlist`'s `p_market` alongside the existing `utm_source`. The
+  Strategy tab shows a per-market waitlist link (`/waitlist?market=<id>`) with a
+  copy button. No migration — the `market` column + RPC param shipped with the
+  waitlist table (`20261211_waitlist.sql`).
+- **Phase D — Claude Code commands (`b65f2d6`).** `.claude/commands/`
+  `marketing-strategy.md` (new): monthly refresh of one strategy file per market;
+  files stay `"draft"`, humans approve in the admin Strategy tab.
+  `marketing-week.md` (updated): one unified weekly calendar across *approved*
+  markets, weighted by last week's per-market waitlist counts, reusing one asset
+  across markets where it fits, per-market `/waitlist?market=<id>` CTAs. The
+  `~/.claude/skills/gradsnap-marketing/` skill copies were synced to the same
+  model (same day; user-global, not in this repo).
+
+- **Guardrails unchanged.** `validatePost` / `facts.ts` rules (no "free", no
+  prices, no invented proof, no VT logos/endorsement, hashtag cap, AI/paid labels)
+  are untouched. Strategy files are reference copy that never publishes; posts stay
+  drafts until a human Approves; the only marketing automation remains the WAITLIST
+  comment → private reply (OpenReply port).
+- **Checks each phase:** `tsc --noEmit`, eslint on edited files, full Vitest suite
+  (438 passing after C). New tests: `src/lib/marketing/strategy.test.ts` (all 7
+  files parse) and market cases in `src/lib/waitlist.test.ts`.
