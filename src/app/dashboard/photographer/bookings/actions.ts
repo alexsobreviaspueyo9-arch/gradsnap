@@ -115,6 +115,10 @@ export async function completeBooking(bookingId: string): Promise<void> {
 
   if (error) throw new Error(error.message)
 
+  // TODO(payments, policy v1): under the policy the balance is auto-charged 72h
+  // BEFORE the session off the saved card — there should be no post-completion
+  // balance checkout here. Kept as-is; deferred with the rest of the Stripe
+  // timing (see docs/payments.md "Dormant Stripe flow status").
   const balanceSession = await getStripe().checkout.sessions.create({
     mode: 'payment',
     customer_email: client.email ?? undefined,

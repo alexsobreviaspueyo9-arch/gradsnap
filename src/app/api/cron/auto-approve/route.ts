@@ -112,6 +112,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
           source: 'system',
         })
       }
+      // TODO(payments, policy v1): policy pays out 48h after the session ends,
+      // not on delivery approval. Deferred — see docs/payments.md.
       await releasePayout(d.booking_id)
       approved += 1
       continue

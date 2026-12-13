@@ -69,6 +69,9 @@ export async function reserveSession(
   const sessionPrice = pp?.hourly_rate_cents != null
     ? sessionPriceFor(pp.hourly_rate_cents, durationHours)
     : pp?.base_price ?? 0
+  // TODO(payments, policy v1): createBookingCheckout is the old full-capture
+  // path and duplicates the deposit flow used by use-book-slot. Collapse to one
+  // policy-aligned flow when payments are built — see docs/payments.md.
   const url = await createBookingCheckout({
     slotId,
     clientId: user.id,

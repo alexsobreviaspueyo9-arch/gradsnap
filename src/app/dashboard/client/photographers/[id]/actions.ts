@@ -33,6 +33,11 @@ export async function startDepositCheckout(input: {
     throw new Error('This slot is no longer available.')
   }
 
+  // TODO(payments, policy v1): the balance should be auto-charged 72h BEFORE the
+  // session off a saved card, not "after the session" (see the description below
+  // and completeBooking in dashboard/photographer/bookings/actions.ts). Card is
+  // not saved here yet. Deferred — see docs/payments.md "Dormant Stripe flow
+  // status". The copy below is left truthful to current behavior on purpose.
   const totalCents = Math.round(input.basePrice * 100)
   const depositCents = Math.round(totalCents / 2)
   const balanceCents = totalCents - depositCents

@@ -49,6 +49,26 @@ the doc, the logic and the pages cannot drift.
   card payment); Connect/payout costs come out of GradSnap's share, not the
   photographer's.
 
+### Dormant Stripe flow status
+
+The dormant Stripe code does **not** yet implement the policy timing above; it
+still carries an older flow, and aligning it is **deferred** (like delivery
+enforcement). The gaps, each marked `TODO(payments, policy v1)` in code:
+
+- `src/lib/stripe-checkout.ts` charges the **full** price at booking (should be
+  50% deposit + fee, card saved; full only if <72h ahead) — and duplicates the
+  deposit flow in `app/dashboard/client/photographers/[id]/actions.ts`
+  (`app/client/calendar/actions.ts` still uses the full-capture path).
+- The deposit flow charges the **balance after the session** (on mark-complete,
+  `app/dashboard/photographer/bookings/actions.ts`) rather than auto-charging it
+  **72h before** off a saved card.
+- `src/lib/payouts.ts` is released on **delivery approval** (`api/cron/auto-approve`)
+  rather than **48h after the session ends**.
+
+When payments are built, collapse to one booking flow and move the balance and
+payout timing onto the policy schedule. Nothing here runs while
+`PAYMENTS_ENABLED` is off.
+
 ## The ledger
 
 One **ledger table in Supabase** is the source of truth for every money
