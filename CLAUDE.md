@@ -92,9 +92,10 @@ src/lib/booking-emails.ts   booking request / confirmed emails via claim_booking
 src/lib/suggested-policy.ts "Use suggested policy" text for payment_terms
 src/components/brand/pilot-note.tsx  "Free during our launch pilot..." (only while PAYMENTS_ENABLED != true)
 src/components/dashboard/personal-link-card.tsx  photographer link + copy + link/GradSnap counters
-src/lib/fees.ts             client fee 6% (min $6), commission 15%/0%, deposit 50% + fee, balance -72h, payout +48h
-src/lib/cancellation-policy.ts  refundFor / refundAmounts / photographerPenalty / freeCancellationDeadline
-src/components/fees/fee-tables.tsx  shared fee/policy copy (numbers from the two modules above)
+src/lib/policy.ts           SINGLE SOURCE of every money/deposit/cancellation number (from docs/policy/deposit-cancellation-policy-v1.md); fees.ts + cancellation-policy.ts re-export it
+src/lib/fees.ts             maths only: client fee 6% (min $6), commission 15%/0%, deposit 50% + fee, balance -72h, payout +48h (numbers from policy.ts)
+src/lib/cancellation-policy.ts  logic only: refundFor / refundAmounts / photographerPenalty / freeCancellationDeadline (numbers from policy.ts)
+src/components/fees/fee-tables.tsx  shared fee/policy copy (numbers from the modules above)
 src/components/client/fee-summary.tsx  checkout/confirmation total, breakdown, schedule, free-cancel date
 src/app/tarifas/ src/app/politica-de-cancelacion/  static fee + policy pages (404 unless PAYMENTS_ENABLED)
 src/lib/photographer-terms.ts  PHOTOGRAPHER_TERMS_VERSION (= DB photographer_terms_version()), needsTermsAcceptance

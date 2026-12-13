@@ -4,21 +4,31 @@ How money moves between the student, the photographer and GradSnap once
 payments go live. **Status: planned and dormant.** The `PAYMENTS_ENABLED` flag
 stays off until **Gate 4**; nothing in this document is active before then.
 
-The money rules below are the intended target. The repo already has dormant,
-pure helpers for the maths — `src/lib/fees.ts` and
-`src/lib/cancellation-policy.ts` — but they currently model an older, more
-detailed policy. See **Reconcile with current code** at the end before building.
+**Source of truth:** `docs/policy/deposit-cancellation-policy-v1.md` (draft v1,
+2026-11-17). If this doc ever disagrees with it, the policy wins. Every number
+below lives in code in **`src/lib/policy.ts`** (used by the maths in
+`src/lib/fees.ts` and `src/lib/cancellation-policy.ts` and by all UI copy), so
+the doc, the logic and the pages cannot drift.
 
 ## The flow
 
-- The **student pays the session price plus a 6% booking fee**, with a
-  **minimum fee of $6**. (`CLIENT_FEE_RATE = 0.06`, `CLIENT_FEE_MINIMUM = 6`.)
-- The **photographer receives the session price minus 15%** commission on
-  GradSnap bookings. (`COMMISSION_RATE.gradsnap = 0.15`; a photographer's own
-  referral is 0%.)
-- **GradSnap keeps the 6% booking fee plus the 15% commission.**
-- The payment is **captured in full when the booking is made**, and the
-  photographer's share is **transferred after the session is marked complete**.
+- The **student sees one all-in price**: the photographer's session price plus
+  a **6% booking fee, minimum $6**. The receipt itemizes it.
+  (`CLIENT_FEE_RATE = 0.06`, `CLIENT_FEE_MINIMUM = 6`.)
+- **At booking the student pays a 50% deposit plus the full booking fee.** The
+  card is saved and the **remaining 50% is charged automatically 72 hours before
+  the session**. If that charge fails, the student has **24 hours** to fix it or
+  the booking is treated as an under-72h cancellation.
+  (`DEPOSIT_RATE = 0.5`, `BALANCE_CHARGE_HOURS_BEFORE = 72`,
+  `BALANCE_FIX_GRACE_HOURS = 24`.)
+- **Sessions booked less than 72 hours ahead:** the student pays 100% at booking.
+- The **photographer receives the session price minus 15% commission** on
+  GradSnap bookings (0% on their own referrals), **paid 48 hours after the
+  session ends**, unless the student opens a problem report in that window.
+  (`COMMISSION_RATE.gradsnap = 0.15`, `PAYOUT_HOURS_AFTER = 48`.)
+- **GradSnap keeps the 6% booking fee plus the 15% commission.** The booking fee
+  is non-refundable once the 24-hour booking grace ends, except when the
+  photographer or GradSnap cancels.
 
 | Who | Pays / receives |
 |-----|-----------------|
@@ -32,10 +42,9 @@ detailed policy. See **Reconcile with current code** at the end before building.
   onboards once and Stripe holds their identity and payout details; GradSnap
   never stores card or bank data.
 - **Separate charges and transfers.** GradSnap charges the student on the
-  platform account at booking, then creates a transfer to the photographer's
-  connected account after the session is complete. This keeps the capture and
-  the payout as two independent steps, which matches the "pay now, transfer
-  later" flow.
+  platform account (deposit + fee at booking, balance 72h before), then creates
+  a transfer to the photographer's connected account **48h after the session
+  ends**. Capture and payout stay two independent steps.
 - Stripe takes its processing fee on the charge (roughly **2.9% + $0.30** per
   card payment); Connect/payout costs come out of GradSnap's share, not the
   photographer's.
@@ -45,8 +54,9 @@ detailed policy. See **Reconcile with current code** at the end before building.
 One **ledger table in Supabase** is the source of truth for every money
 movement, written from the Stripe webhook. It records three kinds of row:
 
-- **payment** — the student's charge at booking.
-- **transfer** — the photographer's payout after completion.
+- **payment** — the student's charges (deposit + fee at booking, balance 72h
+  before the session).
+- **transfer** — the photographer's payout, 48h after the session ends.
 - **refund** — any money returned to the student.
 
 Suggested fields (described, not a schema):
@@ -65,22 +75,50 @@ Suggested fields (described, not a schema):
 The ledger, not the booking row, answers "what has actually moved". Writes are
 idempotent on `stripe_id` so a re-delivered webhook never double-counts.
 
-## Refunds
+## Refunds when the student cancels
 
-Based on the draft deposit and cancellation policy in the repo
-(`src/lib/cancellation-policy.ts`).
+The service fee is **not** refunded except in the 24-hour booking grace or when
+the photographer cancels. Session-price refund by how far ahead they cancel
+(`CLIENT_REFUND_TIERS`, `LATE_REFUND_RATE`):
 
-- **Student cancels 48 hours or more before the session:** full refund
-  (session price + fee returned).
-- **Student cancels later than that:** refunded per the cancellation policy (no
-  automatic full refund).
-- **Photographer cancels (any time):** **full refund to the student** (session
-  price + fee) **and an alert to an admin**, so we can follow up with the
-  student and the photographer.
+| Student cancels | Session price refunded | Photographer keeps |
+|-----------------|------------------------|--------------------|
+| Within 24h of booking, session 7+ days away (grace; fee also refunded) | 100% | 0% |
+| 14 days or more before | 100% | 0% |
+| 7 to 13 days before | 75% | 25% |
+| 72 hours to 6 days before | 50% | 50% (the deposit) |
+| Under 72 hours, or no-show | 0% | 100% |
 
-Refunds are issued through Stripe and recorded as `refund` rows in the ledger.
-Stripe keeps its processing fee on a refund, so GradSnap absorbs that cost on a
-full refund unless a photographer penalty applies.
+Refunds go back to the original card; no stored credit. The 15% commission
+applies to whatever the photographer keeps.
+
+## Refunds when the photographer cancels
+
+- The student always gets a **100% refund, booking fee included**, plus an
+  **alert to an admin** to follow up.
+- **Penalty, deducted from the next payout** (`PHOTOGRAPHER_PENALTIES`,
+  `PHOTOGRAPHER_LATE_PENALTY`): 7–13 days before, **$25**; under 7 days, **$50**;
+  under 72 hours or no-show, **$100** and the listing is paused until reviewed.
+  No penalty for documented emergencies or official severe weather.
+- **Three late cancellations in one season lead to suspension**
+  (`LATE_CANCEL_PAUSE_THRESHOLD = 3`).
+- GradSnap helps rebook at the same price; if the replacement costs more,
+  GradSnap covers up to **$50** of the difference, and the student receives a
+  **$25 credit**. _Reference only — not wired: the $25 credit depends on the
+  open §10 decision on whether stored credit exists at all._
+
+## Delivery, problems and disputes
+
+_Numbers recorded in `policy.ts`; enforcement deferred (not built yet)._
+
+- The photographer delivers the edited gallery within **10 days** (graduation
+  sessions: **7 days**). Late delivery reduces the payout by **10% per extra
+  week, up to 50%**.
+- The student has **48 hours** after the session to flag a problem; the payout
+  is held while GradSnap reviews (the 48h problem-report window already exists in
+  the deliveries migration).
+- GradSnap decides within **5 business days** after hearing both sides and can
+  issue a partial or full refund.
 
 ## Worked example — a $200 session
 
@@ -88,34 +126,29 @@ full refund unless a photographer penalty applies.
 |------|--------|
 | Session price | $200.00 |
 | Booking fee (6%) | $12.00 |
-| **Student pays** | **$212.00** |
+| **Student pays at booking (50% deposit + fee)** | **$112.00** |
+| Balance charged 72h before the session (other 50%) | $100.00 |
+| **Student pays in total** | **$212.00** |
 | Booking fee to GradSnap | $12.00 |
 | Commission to GradSnap (15% of $200) | $30.00 |
 | **GradSnap gross** | **≈ $42.00** |
 | Stripe processing (≈ 2.9% + $0.30 on $212, plus Connect/payout costs) | ≈ $7 |
 | **GradSnap net** | **≈ $34.88** |
-| Photographer receives ($200 − 15%) | $170.00 |
+| Photographer receives ($200 − 15%), 48h after the session ends | $170.00 |
 
-So on a $200 session the student pays **$212**, GradSnap's gross is about
-**$42**, and after Stripe's fees GradSnap nets about **$34.88**. The
-photographer is transferred **$170** after the session is marked complete. (Net
-figures are approximate; the exact Stripe fee depends on the card and account.)
+So on a $200 session the student pays **$112 at booking** and **$100 72 hours
+before**, GradSnap's gross is about **$42**, and after Stripe's fees GradSnap
+nets about **$34.88**. The photographer is transferred **$170** 48 hours after
+the session ends. (Net figures are approximate; the exact Stripe fee depends on
+the card and account — see the open items.)
 
-## Reconcile with current code
+## Open items (policy §10 — not decided here)
 
-The dormant helpers implement an **earlier, more detailed policy** than the flow
-above. Decide which to ship and align the code and this doc before building:
-
-- **Capture timing.** This doc: full price captured at booking.
-  `src/lib/fees.ts` currently models a **50% deposit + the full fee at booking**,
-  with the **remaining 50% charged 72h before** the session
-  (`DEPOSIT_RATE = 0.5`, `BALANCE_CHARGE_HOURS_BEFORE = 72`) and the payout 48h
-  after (`PAYOUT_HOURS_AFTER = 48`).
-- **Student refunds.** This doc: **full refund at 48h or more**.
-  `src/lib/cancellation-policy.ts` currently uses **tiers** — 100% at ≥14 days,
-  75% at ≥7 days, 50% at ≥72h, 0% later — plus a 24h grace window and a
-  separate photographer-penalty schedule.
-- **Admin alert on photographer cancel** is specified here but is not yet part
-  of the cancellation helper.
-
-Until Gate 4, both this doc and those helpers are reference only.
+- **Legal account holder** for payments: nothing goes live until advisors confirm.
+- **Whether Stripe returns processing fees on refunds**, which changes how much
+  each refund costs GradSnap. The code currently assumes they are *not* returned
+  (a photographer penalty is floored at the unrecovered Stripe fee).
+- **Whether stored credit / gift cards exist at all** — this draft refunds to the
+  card, and it gates the $25 client credit above.
+- Lawyer review and Virginia consumer-protection rules for deposits and refunds.
+- Test the percentages with the first 3–5 photographers before locking them in.

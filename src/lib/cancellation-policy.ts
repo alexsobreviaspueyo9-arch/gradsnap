@@ -1,50 +1,45 @@
 // Cancellation rules (dormant until PAYMENTS_ENABLED=true). Pure and
 // string-free. Session start is an instant: build it with zonedDateTime()
 // from lib/date.ts (slot dates are America/New_York wall clock).
+// Every policy number comes from lib/policy.ts; this file is logic only.
 import type { FeeBreakdown } from '@/lib/fees'
+import {
+  CLIENT_REFUND_TIERS,
+  LATE_REFUND_RATE,
+  GRACE_HOURS,
+  GRACE_MIN_HOURS_BEFORE,
+  PHOTOGRAPHER_PENALTIES,
+  PHOTOGRAPHER_LATE_PENALTY,
+  STRIPE_FEE_RATE,
+  STRIPE_FEE_FIXED,
+  RESCHEDULE_FREE_DAYS,
+  MAX_FREE_RESCHEDULES,
+  LATE_CANCEL_HOURS,
+  LATE_CANCEL_PAUSE_THRESHOLD,
+  COMMISSION_RATE,
+} from '@/lib/policy'
+
+// Re-exported so existing importers of '@/lib/cancellation-policy' keep working.
+export {
+  CLIENT_REFUND_TIERS,
+  LATE_REFUND_RATE,
+  GRACE_HOURS,
+  GRACE_MIN_HOURS_BEFORE,
+  PHOTOGRAPHER_PENALTIES,
+  PHOTOGRAPHER_LATE_PENALTY,
+  STRIPE_FEE_RATE,
+  STRIPE_FEE_FIXED,
+  RESCHEDULE_FREE_DAYS,
+  MAX_FREE_RESCHEDULES,
+  LATE_CANCEL_HOURS,
+  LATE_CANCEL_PAUSE_THRESHOLD,
+}
 
 const HOUR_MS = 3_600_000
-const DAY_HOURS = 24
 
-// Share of the session price refunded to a client who cancels, by how long
-// before the session they cancel. The service fee is not refunded, except in
-// the grace period or when the photographer cancels.
-export const CLIENT_REFUND_TIERS = [
-  { minHoursBefore: 14 * DAY_HOURS, rate: 1 },
-  { minHoursBefore: 7 * DAY_HOURS, rate: 0.75 },
-  { minHoursBefore: 72, rate: 0.5 },
-] as const
-export const LATE_REFUND_RATE = 0
-
-// Cancel within 24h of booking, with the session still >= 7 days away:
-// everything back, fee included.
-export const GRACE_HOURS = 24
-export const GRACE_MIN_HOURS_BEFORE = 7 * DAY_HOURS
-
-// What a photographer pays for cancelling, in dollars.
-export const PHOTOGRAPHER_PENALTIES = [
-  { minHoursBefore: 14 * DAY_HOURS, amount: 0 },
-  { minHoursBefore: 7 * DAY_HOURS, amount: 25 },
-  { minHoursBefore: 72, amount: 50 },
-] as const
-export const PHOTOGRAPHER_LATE_PENALTY = 100
-
-// Stripe keeps its processing fee on refunds, so a photographer's penalty is
-// floored at that unrecovered fee (the platform is never left out of pocket).
-export const STRIPE_FEE_RATE = 0.029
-export const STRIPE_FEE_FIXED = 0.3
-
-// One free reschedule, only this far ahead; later it's a cancel + new booking.
-export const RESCHEDULE_FREE_DAYS = 7
-export const MAX_FREE_RESCHEDULES = 1
-
-// A cancellation under this window is "late"; a photographer with this many late
-// cancellations in a season has their listing paused.
-export const LATE_CANCEL_HOURS = 72
-export const LATE_CANCEL_PAUSE_THRESHOLD = 3
-
-// 15% commission on what the photographer keeps (GradSnap bookings).
-export const COMMISSION_ON_KEEP = 0.15
+// Commission on what the photographer keeps (GradSnap bookings) — the same
+// 15% as a GradSnap-sourced booking, kept as one number in policy.ts.
+export const COMMISSION_ON_KEEP = COMMISSION_RATE.gradsnap
 
 export type Canceller = 'client' | 'photographer' | 'no_show'
 

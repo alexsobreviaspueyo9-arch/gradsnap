@@ -1,11 +1,29 @@
 // GradSnap money rules (dormant until PAYMENTS_ENABLED=true). Pure and
 // string-free: amounts are US dollars rounded to cents, computed in cents.
+// Every policy number comes from lib/policy.ts; this file is maths only.
 
-export const CLIENT_FEE_RATE = 0.06
-export const CLIENT_FEE_MINIMUM = 6
+import {
+  CLIENT_FEE_RATE,
+  CLIENT_FEE_MINIMUM,
+  COMMISSION_RATE,
+  DEPOSIT_RATE,
+  BALANCE_CHARGE_HOURS_BEFORE,
+  PAYOUT_HOURS_AFTER,
+} from '@/lib/policy'
+
+// Re-exported so existing importers of '@/lib/fees' keep working unchanged.
+export {
+  CLIENT_FEE_RATE,
+  CLIENT_FEE_MINIMUM,
+  COMMISSION_RATE,
+  DEPOSIT_RATE,
+  BALANCE_CHARGE_HOURS_BEFORE,
+  PAYOUT_HOURS_AFTER,
+}
 
 // Pricing is per hour. A booking's session price = hourly rate × its duration
-// in hours; the client then pays the existing 6% client fee (min $6) on top.
+// in hours; the client then pays the client fee (min) on top. This cap is an
+// input bound, not a policy number, so it stays here.
 export const MAX_HOURLY_RATE_CENTS = 100000
 
 // Session price in dollars for a booking of `durationHours` at this rate.
@@ -13,13 +31,7 @@ export function sessionPriceFor(hourlyRateCents: number, durationHours: number):
   return Math.round(hourlyRateCents * durationHours) / 100
 }
 // Commission on the session price, by where the client came from.
-export const COMMISSION_RATE = { gradsnap: 0.15, own: 0 } as const
 export type ClientSource = keyof typeof COMMISSION_RATE
-// 50% of the session price + the whole fee at booking; the other 50% is
-// charged automatically before the session; the photographer is paid after.
-export const DEPOSIT_RATE = 0.5
-export const BALANCE_CHARGE_HOURS_BEFORE = 72
-export const PAYOUT_HOURS_AFTER = 48
 
 const HOUR_MS = 3_600_000
 
