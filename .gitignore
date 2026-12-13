@@ -51,3 +51,10 @@ graphify-out/
 
 # Local agent skills (Codex copy of unslop); never committed
 .agents/
+
+# impeccable design-tooling cache (local)
+.impeccable/
+
+# local screenshots (not app assets)
+/contact-dark.png
+/contact-light.png
