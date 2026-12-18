@@ -19,6 +19,9 @@ export const FORBIDDEN_PATTERNS = [
   { tag: 'promise_results', re: /\b(?:guarantee[ds]?|you'?ll (?:get|book)|we'?ll (?:get|bring) you|fully booked|fill your calendar)\b/i },
   { tag: 'fake_urgency', re: /\b(?:act now|limited (?:spots|time|slots)|spots (?:are )?filling|only today|last chance|hurry)\b/i },
   { tag: 'vt_endorsement', re: /\b(?:official(?:ly)?|endorsed|sponsored|partnered) (?:by )?(?:virginia tech|vt|the university)\b|\bvirginia tech (?:approved|official)\b|\bHokies?\b/i },
+  { tag: 'price', re: /\$\s?\d|\b\d+\s?(?:dollars|usd)\b/i },
+  { tag: 'stat_claim', re: /\b\d+(?:\.\d+)?\s?%/ },
+  { tag: 'vt_colors', re: /\b(?:maroon (?:and|&) orange|orange (?:and|&) maroon|chicago maroon|burnt orange)\b|#(?:861F41|E5751F|630031)\b/i },
 ]
 export const VISUAL_REFERENCE = /\b(photo|image|footage|video|clip|b-roll|screenshot|screen recording|shot)\b/i
 export const VISUAL_FORMATS = ['reel', 'carousel', 'story', 'post']

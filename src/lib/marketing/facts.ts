@@ -25,6 +25,8 @@ export const FACTS = {
     'the word "free" or "free launch"',
     'Virginia Tech logos, marks, or wording implying VT endorsement (say "graduation photography in Blacksburg")',
     'fake urgency or scarcity',
+    'prices or dollar amounts (the photographer sets the price)',
+    'Virginia Tech colors (maroon and orange); use the GradSnap palette in brand.ts',
     'naming a real person without their consent',
     'AI-generated photos or footage of fake sessions or people',
   ],
@@ -52,4 +54,7 @@ export const FORBIDDEN_PATTERNS: { tag: string; re: RegExp }[] = [
   { tag: 'promise_results', re: /\b(?:guarantee[ds]?|you'?ll (?:get|book)|we'?ll (?:get|bring) you|fully booked|fill your calendar)\b/i },
   { tag: 'fake_urgency', re: /\b(?:act now|limited (?:spots|time|slots)|spots (?:are )?filling|only today|last chance|hurry)\b/i },
   { tag: 'vt_endorsement', re: /\b(?:official(?:ly)?|endorsed|sponsored|partnered) (?:by )?(?:virginia tech|vt|the university)\b|\bvirginia tech (?:approved|official)\b|\bHokies?\b/i },
+  { tag: 'price', re: /\$\s?\d|\b\d+\s?(?:dollars|usd)\b/i },
+  { tag: 'stat_claim', re: /\b\d+(?:\.\d+)?\s?%/ },
+  { tag: 'vt_colors', re: /\b(?:maroon (?:and|&) orange|orange (?:and|&) maroon|chicago maroon|burnt orange)\b|#(?:861F41|E5751F|630031)\b/i },
 ]

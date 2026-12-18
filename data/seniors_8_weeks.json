@@ -13,7 +13,7 @@
    "#gradphotos"
   ],
   "script": "Slide 1: 'Graduation photos, at your favorite campus spot.' Slide 2: 'Local photographers. You pick the spot and the time.' Slide 3: 'Coming this spring. Follow for the launch.'",
-  "shot_list": "3 simple slides, maroon and orange brand colors, no photos of people. Use a real campus photo you took yourself as the background of slide 1.",
+  "shot_list": "3 simple slides, GradSnap brand colors only (cream #FBF8F3, ink #1B0A0F, orange accent #E4572E), no Virginia Tech colors or logos, no photos of people. Use a real campus photo you took yourself as the background of slide 1.",
   "target_note": "Account intro post. Do not name the opening date.",
   "asset_note": "Own campus photo taken by Alex",
   "slides": [
@@ -61,7 +61,7 @@
  {
   "audience": "seniors",
   "channel": "instagram",
-  "format": "reel",
+  "format": "story",
   "formula": "Countdown to May 14",
   "week": 2,
   "scheduled_for": "2026-12-15",
@@ -71,10 +71,15 @@
    "#vtgrad",
    "#classof2027"
   ],
-  "script": "Hook: '150 days.' Counter ticks down to 'May 14'. Then: 'Start planning your grad photos.' CTA follow.",
-  "shot_list": "Motion graphics only, no filming needed. Maroon and orange. Pre-batch before finals.",
+  "script": "Slide 1: '150 days.' Slide 2: 'Until graduation day. May 14.' Slide 3: 'Start planning your grad photos. Follow for the best campus spots.'",
+  "shot_list": "Static story, 3 slides, 9:16, rendered by the app on Approve. GradSnap brand colors only (cream #FBF8F3, ink #1B0A0F, orange accent #E4572E), no Virginia Tech colors or logos. No filming needed.",
   "target_note": "Verify: Dec 15 to May 14 is 150 days.",
-  "asset_note": "Brand motion graphic, no footage"
+  "asset_note": "App-rendered brand story, no photos or people",
+  "slides": [
+   { "headline": "150 days.", "sub": "" },
+   { "headline": "Until graduation day.", "sub": "May 14." },
+   { "headline": "Start planning your grad photos.", "sub": "Follow for the best campus spots." }
+  ]
  },
  {
   "audience": "seniors",

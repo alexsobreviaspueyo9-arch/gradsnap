@@ -43,6 +43,31 @@ describe('validatePost — forbidden claims', () => {
   })
 })
 
+describe('validatePost — VT colors, prices and invented numbers', () => {
+  it.each([
+    ['maroon and orange in the shot list', { shot_list: 'Motion graphics. Maroon and orange.' }, 'forbidden:vt_colors'],
+    ['a VT hex colour', { shot_list: 'Background #861F41' }, 'forbidden:vt_colors'],
+    ['burnt orange', { caption: 'Burnt orange graduation vibes.' }, 'forbidden:vt_colors'],
+    ['a dollar price', { caption: 'Sessions from $150.' }, 'forbidden:price'],
+    ['a price in words', { caption: 'Only 99 dollars.' }, 'forbidden:price'],
+    ['a made-up percentage', { caption: '90% of seniors wish they booked earlier.' }, 'forbidden:stat_claim'],
+  ])('flags %s', (_label, change, reason) => {
+    const r = validatePost({ ...base, ...change })
+    expect(r.ok).toBe(false)
+    expect(r.reasons).toContain(reason)
+  })
+
+  it('passes the GradSnap palette and a grounded date countdown', () => {
+    const r = validatePost({
+      ...base,
+      format: 'story',
+      caption: '150 days until University Commencement on May 14.',
+      shot_list: 'Static story, GradSnap brand colors (cream #FBF8F3, ink #1B0A0F, orange accent #E4572E).',
+    })
+    expect(r).toEqual({ ok: true, reasons: [] })
+  })
+})
+
 describe('validatePost — asset rule and hashtags', () => {
   it('requires asset_note when an image or footage is referenced', () => {
     const r = validatePost({ ...base, asset_note: null })
