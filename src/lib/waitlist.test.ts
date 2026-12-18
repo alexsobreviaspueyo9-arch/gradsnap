@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseWaitlist } from './waitlist'
+import { parseWaitlist, waitlistEventProps } from './waitlist'
 
 function fd(fields: Record<string, string>): FormData {
   const form = new FormData()
@@ -79,5 +79,34 @@ describe('parseWaitlist', () => {
   it('rejects an over-long utm value', () => {
     const res = parseWaitlist(fd({ email: 'a@b.com', role: 'student', utm_source: 'x'.repeat(151) }))
     expect(res).toMatchObject({ ok: false, bot: false })
+  })
+})
+
+describe('waitlistEventProps', () => {
+  it('sends market, utm_source, role and graduation_date, never the email', () => {
+    const res = parseWaitlist(
+      fd({
+        email: 'grad@example.com',
+        role: 'parent',
+        graduation_date: '2027-05-15',
+        market: 'M3',
+        utm_source: 'instagram',
+        utm_medium: 'social',
+        utm_campaign: 'parents',
+      })
+    )
+    if (!res.ok) throw new Error('expected a valid signup')
+
+    const props = waitlistEventProps(res.data)
+
+    expect(props).toEqual({ market: 'M3', utm_source: 'instagram', role: 'parent', graduation_date: '2027-05-15' })
+    expect(JSON.stringify(props)).not.toContain('example.com')
+  })
+
+  it('sends nulls for a signup without market, UTM or date', () => {
+    const res = parseWaitlist(fd({ email: 'a@b.com', role: 'student' }))
+    if (!res.ok) throw new Error('expected a valid signup')
+
+    expect(waitlistEventProps(res.data)).toEqual({ market: null, utm_source: null, role: 'student', graduation_date: null })
   })
 })

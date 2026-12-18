@@ -4,9 +4,10 @@ import { createClient } from '@/lib/supabase/server'
 import { sendEmail } from '@/lib/resend'
 import { waitlistWelcomeEmail } from '@/lib/email-templates'
 import { SITE_URL } from '@/lib/site'
-import { parseWaitlist } from '@/lib/waitlist'
+import { parseWaitlist, waitlistEventProps, type WaitlistEventProps } from '@/lib/waitlist'
 
-export type WaitlistState = { status: 'idle' | 'joined' | 'error'; error?: string }
+// `event` is set only for a real (saved) signup, never for the bot fake-success.
+export type WaitlistState = { status: 'idle' | 'joined' | 'error'; error?: string; event?: WaitlistEventProps }
 
 const WELCOME_FROM = 'GradSnap <hello@gradsnap.app>'
 
@@ -45,5 +46,5 @@ export async function joinWaitlist(_prev: WaitlistState, fd: FormData): Promise<
   })
   if (!ok) console.error('waitlist welcome email failed for', email)
 
-  return { status: 'joined' }
+  return { status: 'joined', event: waitlistEventProps(parsed.data) }
 }

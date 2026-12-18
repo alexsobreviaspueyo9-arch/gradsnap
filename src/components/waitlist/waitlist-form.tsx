@@ -1,10 +1,11 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useEffect } from 'react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { joinWaitlist, type WaitlistState } from '@/app/waitlist/actions'
 import type { MarketId } from '@/types/database'
+import { trackEvent } from '@/lib/posthog'
 
 type Utm = { source?: string; medium?: string; campaign?: string }
 
@@ -26,6 +27,10 @@ const ROLES = [
 
 export function WaitlistForm({ utm, market }: { utm: Utm; market?: MarketId | null }) {
   const [state, action, pending] = useActionState(joinWaitlist, INITIAL)
+
+  useEffect(() => {
+    if (state.event) trackEvent('waitlist_signup', state.event)
+  }, [state.event])
 
   if (state.status === 'joined') {
     return (

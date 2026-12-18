@@ -40,6 +40,19 @@ export type ParseResult =
   | { ok: false; bot: true }
   | { ok: false; bot: false; error: string }
 
+// What the `waitlist_signup` PostHog event carries. An explicit allow-list so the
+// email (or any field added later) never reaches PostHog by accident.
+export type WaitlistEventProps = {
+  market: MarketId | null
+  utm_source: string | null
+  role: WaitlistRole
+  graduation_date: string | null
+}
+
+export function waitlistEventProps(d: WaitlistInput): WaitlistEventProps {
+  return { market: d.market, utm_source: d.utmSource, role: d.role, graduation_date: d.graduationDate }
+}
+
 const empty = (v: string | undefined): string | null => (v && v.trim() ? v.trim() : null)
 
 export function parseWaitlist(fd: FormData): ParseResult {
