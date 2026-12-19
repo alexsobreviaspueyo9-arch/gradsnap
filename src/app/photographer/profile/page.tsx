@@ -16,7 +16,7 @@ export default async function PhotographerProfilePage() {
 
   const { data: pp } = await supabase
     .from('photographer_profiles')
-    .select('id, display_name, avatar_url, instagram_url, tiktok_url, website_url, hourly_rate_cents')
+    .select('id, display_name, avatar_url, instagram_url, tiktok_url, website_url, hourly_rate_cents, city, specialty, specialty_other, bio')
     .eq('user_id', user.id)
     .single()
   if (!pp) redirect('/')
@@ -42,6 +42,10 @@ export default async function PhotographerProfilePage() {
         tiktokUrl={pp.tiktok_url}
         websiteUrl={pp.website_url}
         hourlyRateCents={pp.hourly_rate_cents ?? null}
+        city={pp.city}
+        specialty={pp.specialty}
+        specialtyOther={pp.specialty_other}
+        bio={pp.bio}
       />
       <section className="mt-8 border-t border-border pt-6">
         <h2 className="mb-1 text-lg font-bold tracking-[-0.02em]">Portfolio</h2>

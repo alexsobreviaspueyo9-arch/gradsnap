@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { Check } from 'lucide-react'
 import { z } from 'zod'
 import { toast } from 'sonner'
 import Image from 'next/image'
@@ -8,8 +9,11 @@ import { createClient } from '@/lib/supabase/client'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
+import { cn } from '@/lib/utils'
 import { normalizeHttpUrl } from '@/lib/url'
 import { socialUrl, INSTAGRAM_BASE, TIKTOK_BASE } from '@/lib/social'
+import { aboutUpdate, specialtyChoice, BIO_MAX, SPECIALTY_OPTIONS, SPECIALTY_OTHER } from '@/lib/photographer-about'
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024
 const AVATAR_TYPES = ['image/png', 'image/jpeg', 'image/webp']
@@ -20,6 +24,9 @@ const schema = z.object({
   instagram: z.string().trim().max(200),
   tiktok: z.string().trim().max(200),
   website: z.string().trim().max(300),
+  city: z.string().trim().max(80),
+  specialtyOther: z.string().trim().max(80),
+  bio: z.string().trim().max(BIO_MAX),
 })
 
 type Props = {
@@ -32,6 +39,10 @@ type Props = {
   tiktokUrl: string | null
   websiteUrl: string | null
   hourlyRateCents: number | null
+  city: string | null
+  specialty: string | null
+  specialtyOther: string | null
+  bio: string | null
 }
 
 function splitName(full: string, display: string): { first: string; last: string } {
@@ -51,6 +62,10 @@ export function AccountProfileForm(props: Props) {
   const [instagram, setInstagram] = useState(props.instagramUrl ?? '')
   const [tiktok, setTiktok] = useState(props.tiktokUrl ?? '')
   const [website, setWebsite] = useState(props.websiteUrl ?? '')
+  const [city, setCity] = useState(props.city ?? '')
+  const [specialty, setSpecialty] = useState(specialtyChoice(props.specialty))
+  const [specialtyOther, setSpecialtyOther] = useState(props.specialtyOther ?? '')
+  const [bio, setBio] = useState(props.bio ?? '')
   const [hourly, setHourly] = useState(props.hourlyRateCents != null ? String(props.hourlyRateCents / 100) : '')
   const hourlyDollars = Number(hourly)
   const hourlyValid = hourly.trim() !== '' && Number.isFinite(hourlyDollars) && hourlyDollars > 0 && hourlyDollars <= 1000
@@ -91,12 +106,16 @@ export function AccountProfileForm(props: Props) {
     setInstagram(props.instagramUrl ?? '')
     setTiktok(props.tiktokUrl ?? '')
     setWebsite(props.websiteUrl ?? '')
+    setCity(props.city ?? '')
+    setSpecialty(specialtyChoice(props.specialty))
+    setSpecialtyOther(props.specialtyOther ?? '')
+    setBio(props.bio ?? '')
     setHourly(props.hourlyRateCents != null ? String(props.hourlyRateCents / 100) : '')
     setAvatarUrl(props.avatarUrl)
   }
 
   async function handleSave() {
-    const parsed = schema.safeParse({ firstName, lastName, instagram, tiktok, website })
+    const parsed = schema.safeParse({ firstName, lastName, instagram, tiktok, website, city, specialtyOther, bio })
     if (!parsed.success) {
       toast.error(parsed.error.issues[0]?.message ?? 'Please check the form.')
       return
@@ -116,6 +135,7 @@ export function AccountProfileForm(props: Props) {
         tiktok_url: socialUrl(TIKTOK_BASE, parsed.data.tiktok),
         website_url: normalizeHttpUrl(parsed.data.website),
         hourly_rate_cents: hourly.trim() === '' ? null : Math.round(hourlyDollars * 100),
+        ...aboutUpdate({ city, specialty, specialtyOther, bio }),
       })
       .eq('user_id', props.userId)
     const { error: profileError } = await supabase
@@ -190,6 +210,60 @@ export function AccountProfileForm(props: Props) {
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="last-name">Last name</Label>
           <Input id="last-name" value={lastName} onChange={(e) => setLastName(e.target.value)} />
+        </div>
+      </div>
+
+      {/* About: city, style and bio are setup steps that link here */}
+      <div className="flex flex-col gap-4 border-t border-border py-6">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="city">City / coverage area</Label>
+          <Input id="city" placeholder="Blacksburg" maxLength={80} value={city} onChange={(e) => setCity(e.target.value)} />
+        </div>
+        <fieldset className="flex flex-col gap-1.5">
+          <legend className="mb-1.5 text-sm font-medium">Style</legend>
+          <div className="flex flex-wrap gap-2">
+            {SPECIALTY_OPTIONS.map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={specialty === option}
+                onClick={() => setSpecialty(option)}
+                className={cn(
+                  'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-medium transition-colors',
+                  specialty === option
+                    ? 'border-primary bg-accent text-accent-foreground'
+                    : 'border-input text-foreground hover:bg-secondary'
+                )}
+              >
+                {specialty === option && <Check className="size-3.5" aria-hidden />}
+                {option}
+              </button>
+            ))}
+          </div>
+          {specialty === SPECIALTY_OTHER && (
+            <Input
+              aria-label="Describe your style"
+              placeholder="Describe your style"
+              maxLength={80}
+              value={specialtyOther}
+              onChange={(e) => setSpecialtyOther(e.target.value)}
+              className="mt-2"
+            />
+          )}
+        </fieldset>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="bio">Bio</Label>
+          <Textarea
+            id="bio"
+            placeholder="Tell clients about your style and experience"
+            maxLength={BIO_MAX}
+            rows={5}
+            value={bio}
+            onChange={(e) => setBio(e.target.value)}
+          />
+          <p className="text-right text-xs text-muted-foreground tabular-nums">
+            {bio.length}/{BIO_MAX}
+          </p>
         </div>
       </div>
 
